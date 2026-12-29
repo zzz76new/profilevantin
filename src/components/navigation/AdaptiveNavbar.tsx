@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Home,
   ShoppingBag,
@@ -48,11 +48,81 @@ export function AdaptiveNavbar({
   const { enabled, toggleSound, play } = useSound();
   const { scrollToElement } = useSmoothScroll();
 
-  const activeId: RouteNavId = pathname.startsWith('/tai-khoan')
+  const [pendingId, setPendingId] = useState<RouteNavId | null>(null);
+  const [contactInView, setContactInView] = useState(false);
+
+  // Desktop sliding indicator refs (pure GPU transform, zero Framer Motion layout thrashing)
+  const desktopListRef = useRef<HTMLDivElement | null>(null);
+  const desktopItemRefs = useRef<Record<RouteNavId, HTMLAnchorElement | null>>({
+    home: null,
+    accounts: null,
+    resources: null,
+    contact: null,
+  });
+  const [pillRect, setPillRect] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  // Clear pending indicator as soon as route commits
+  useEffect(() => {
+    setPendingId(null);
+    if (pathname !== '/') {
+      setContactInView(false);
+    }
+  }, [pathname]);
+
+  // Theo dõi nhẹ mục #contact khi đang ở trang chủ để pill tự chuyển sang "Liên hệ" khi cuộn tới cuối
+  useEffect(() => {
+    if (pathname !== '/') return;
+    const el = document.getElementById('contact');
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setContactInView(Boolean(entry?.isIntersecting));
+      },
+      { threshold: 0.35 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  const routeActiveId: RouteNavId = pathname.startsWith('/tai-khoan')
     ? 'accounts'
     : pathname.startsWith('/tai-nguyen')
       ? 'resources'
-      : 'home';
+      : contactInView
+        ? 'contact'
+        : 'home';
+
+  const activeId: RouteNavId = pendingId ?? routeActiveId;
+  const activeIndex = Math.max(
+    0,
+    NAV_ITEMS.findIndex((item) => item.id === activeId)
+  );
+  const isNavigating = pendingId !== null && pendingId !== routeActiveId;
+
+  const measureDesktopPill = useCallback(() => {
+    const container = desktopListRef.current;
+    const activeEl = desktopItemRefs.current[activeId];
+    if (!container || !activeEl) return;
+    setPillRect({
+      left: activeEl.offsetLeft,
+      width: activeEl.offsetWidth,
+      ready: true,
+    });
+  }, [activeId]);
+
+  useLayoutEffect(() => {
+    measureDesktopPill();
+  }, [measureDesktopPill]);
+
+  useEffect(() => {
+    const onResize = () => measureDesktopPill();
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, [measureDesktopPill]);
 
   const handleNavClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -62,6 +132,8 @@ export function AdaptiveNavbar({
 
     if (item.id === 'home' && pathname === '/') {
       e.preventDefault();
+      setContactInView(false);
+      setPendingId(null);
       scrollToElement(0, 0);
       return;
     }
@@ -69,36 +141,57 @@ export function AdaptiveNavbar({
     if (item.id === 'contact') {
       if (pathname === '/') {
         e.preventDefault();
+        setPendingId(null);
+        setContactInView(true);
         const el = document.getElementById('contact');
         if (el) scrollToElement(el, -76);
-      } else {
-        e.preventDefault();
-        router.push('/#contact');
+        return;
       }
+      e.preventDefault();
+      setPendingId('contact');
+      router.push('/#contact');
+      return;
+    }
+
+    if (item.href !== pathname) {
+      // Optimistic slide immediately on tap/click
+      setPendingId(item.id);
     }
   };
 
   return (
     <>
-      {/* Desktop floating top liquid navbar — 4 primary routes, clean & crisp */}
+      {/* Desktop floating top liquid navbar — persistent across routes, GPU-accelerated sliding pill */}
       <header className="fixed inset-x-0 top-4 z-50 hidden justify-center px-3 md:flex">
         <nav
           aria-label="Điều hướng chính"
-          className="liquid-glass-dock flex max-w-[calc(100vw-1.5rem)] items-center gap-1 rounded-full px-2 py-1.5"
+          className="liquid-glass-dock relative flex max-w-[calc(100vw-1.5rem)] items-center gap-1 overflow-hidden rounded-full px-2 py-1.5"
         >
+          {/* Subtle top route-transition shimmer line */}
+          {isNavigating && (
+            <span
+              aria-hidden="true"
+              className="nav-progress-bar pointer-events-none absolute inset-x-4 bottom-0 h-[1.5px] rounded-full"
+            />
+          )}
+
           <Link
             href="/"
+            prefetch
             onClick={(e) => {
               play('navigate');
               if (pathname === '/') {
                 e.preventDefault();
+                setContactInView(false);
                 scrollToElement(0, 0);
+              } else {
+                setPendingId('home');
               }
             }}
-            className="flex h-9 shrink-0 items-center gap-2.5 rounded-full pl-1.5 pr-3 text-sm font-semibold tracking-tight text-ink-primary transition-colors hover:bg-white/[0.06]"
+            className="flex h-9 shrink-0 items-center gap-2.5 rounded-full pl-1.5 pr-3 text-sm font-semibold tracking-tight text-ink-primary transition-colors hover:bg-white/[0.06] active:scale-[0.98]"
             aria-label="Về trang chủ — Đinh Văn Tín"
           >
-            <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-skyaccent-soft/40 bg-white">
+            <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-skyaccent-soft/45 bg-white">
               <Image
                 src="/avatar.jpg"
                 alt="Văn Tín"
@@ -112,30 +205,42 @@ export function AdaptiveNavbar({
 
           <div className="mx-0.5 h-4 w-px shrink-0 bg-white/15" aria-hidden="true" />
 
-          <div className="flex items-center gap-0.5">
+          <div ref={desktopListRef} className="relative flex items-center gap-0.5">
+            {/* Persistent GPU sliding pill */}
+            <span
+              aria-hidden="true"
+              style={{
+                width: pillRect.width,
+                transform: `translate3d(${pillRect.left}px, 0, 0)`,
+                opacity: pillRect.ready ? 1 : 0,
+              }}
+              className="pointer-events-none absolute inset-y-0 left-0 rounded-full border border-skyaccent-soft/35 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(186,230,253,0.22)] transition-[transform,width,opacity] duration-300 ease-optical"
+            />
+
             {NAV_ITEMS.map((item) => {
               const active = activeId === item.id;
               return (
                 <Link
                   key={item.id}
+                  ref={(node) => {
+                    desktopItemRefs.current[item.id] = node;
+                  }}
                   href={item.href}
+                  prefetch
                   onClick={(e) => handleNavClick(e, item)}
-                  onMouseEnter={() => play('hover')}
+                  onMouseEnter={() => {
+                    play('hover');
+                    if (item.href.startsWith('/') && !item.href.includes('#')) {
+                      router.prefetch(item.href);
+                    }
+                  }}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors',
+                    'relative z-10 flex h-9 shrink-0 touch-manipulation items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors duration-200 active:scale-[0.97]',
                     active ? 'text-ink-primary' : 'text-ink-secondary hover:text-ink-primary'
                   )}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="desktop-nav-pill"
-                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                      className="absolute inset-0 rounded-full border border-skyaccent-soft/30 bg-white/[0.09]"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="relative z-10">{item.label}</span>
+                  {item.label}
                 </Link>
               );
             })}
@@ -152,7 +257,7 @@ export function AdaptiveNavbar({
                   onReplayIntro();
                 }}
                 onMouseEnter={() => play('hover')}
-                className="hidden h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary lg:flex"
+                className="hidden h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary active:scale-95 lg:flex"
                 aria-label="Phát lại màn mở đầu 3D"
                 title="Phát lại Intro"
               >
@@ -164,7 +269,7 @@ export function AdaptiveNavbar({
               type="button"
               onClick={toggleSound}
               onMouseEnter={() => play('hover')}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary active:scale-95"
               aria-label={enabled ? 'Tắt hiệu ứng âm thanh' : 'Bật hiệu ứng âm thanh'}
               aria-pressed={enabled}
               title={enabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt'}
@@ -183,7 +288,7 @@ export function AdaptiveNavbar({
                 onOpenCommand();
               }}
               onMouseEnter={() => play('hover')}
-              className="flex h-9 items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary"
+              className="flex h-9 items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary active:scale-[0.98]"
               aria-label="Mở bảng lệnh nhanh (Ctrl+K)"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
@@ -200,17 +305,21 @@ export function AdaptiveNavbar({
       <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
         <Link
           href="/"
+          prefetch
           onClick={(e) => {
             play('navigate');
             if (pathname === '/') {
               e.preventDefault();
+              setContactInView(false);
               scrollToElement(0, 0);
+            } else {
+              setPendingId('home');
             }
           }}
-          className="liquid-glass-dock flex min-h-[44px] items-center gap-2.5 rounded-full pl-1.5 pr-3.5 text-sm font-semibold text-ink-primary"
+          className="liquid-glass-dock flex min-h-[44px] touch-manipulation items-center gap-2.5 rounded-full pl-1.5 pr-3.5 text-sm font-semibold text-ink-primary active:scale-[0.97]"
           aria-label="Về trang chủ — Văn Tín"
         >
-          <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-skyaccent-soft/40 bg-white">
+          <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-skyaccent-soft/45 bg-white">
             <Image
               src="/avatar.jpg"
               alt="Văn Tín"
@@ -233,7 +342,7 @@ export function AdaptiveNavbar({
           <button
             type="button"
             onClick={toggleSound}
-            className="flex h-[38px] w-[38px] items-center justify-center rounded-full text-ink-secondary active:bg-white/10"
+            className="flex h-[38px] w-[38px] touch-manipulation items-center justify-center rounded-full text-ink-secondary active:scale-95 active:bg-white/10"
             aria-label={enabled ? 'Tắt hiệu ứng âm thanh' : 'Bật hiệu ứng âm thanh'}
             aria-pressed={enabled}
           >
@@ -249,7 +358,7 @@ export function AdaptiveNavbar({
               play('glass');
               onOpenCommand();
             }}
-            className="flex h-[38px] w-[38px] items-center justify-center rounded-full text-ink-secondary active:bg-white/10"
+            className="flex h-[38px] w-[38px] touch-manipulation items-center justify-center rounded-full text-ink-secondary active:scale-95 active:bg-white/10"
             aria-label="Mở bảng lệnh nhanh"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
@@ -257,42 +366,56 @@ export function AdaptiveNavbar({
         </div>
       </header>
 
-      {/* Mobile thumb-friendly 4-item bottom liquid dock */}
+      {/* Mobile thumb-friendly 4-item bottom dock — persistent GPU sliding pill (120Hz native feel) */}
       <nav
         aria-label="Điều hướng di động"
         className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] md:hidden"
       >
-        <div className="liquid-glass-dock mx-auto grid max-w-md grid-cols-4 gap-1 rounded-2xl p-1.5">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeId === item.id;
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                onClick={(e) => handleNavClick(e, item)}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'relative flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-medium transition-colors',
-                  active ? 'text-ink-primary' : 'text-ink-secondary'
-                )}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="mobile-dock-pill"
-                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                    className="absolute inset-0 rounded-xl border border-skyaccent-soft/30 bg-white/[0.1]"
+        <div className="liquid-glass-dock relative mx-auto max-w-md overflow-hidden rounded-2xl p-1.5">
+          {isNavigating && (
+            <span
+              aria-hidden="true"
+              className="nav-progress-bar pointer-events-none absolute inset-x-4 top-0 h-[1.5px] rounded-full"
+            />
+          )}
+
+          <div className="relative grid grid-cols-4">
+            {/* Pure CSS GPU sliding indicator across the 4 equal columns */}
+            <span
+              aria-hidden="true"
+              style={{
+                transform: `translate3d(${activeIndex * 100}%, 0, 0)`,
+              }}
+              className="pointer-events-none absolute inset-y-0 left-0 w-1/4 rounded-xl border border-skyaccent-soft/35 bg-white/[0.11] shadow-[inset_0_1px_0_rgba(186,230,253,0.22)] transition-transform duration-300 ease-optical"
+            />
+
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = activeId === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  prefetch
+                  onClick={(e) => handleNavClick(e, item)}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'relative z-10 flex min-h-[50px] touch-manipulation flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-medium transition-[color,transform] duration-200 active:scale-[0.94]',
+                    active ? 'text-ink-primary' : 'text-ink-secondary'
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      'h-4 w-4 transition-colors duration-200',
+                      active && 'text-skyaccent'
+                    )}
                     aria-hidden="true"
                   />
-                )}
-                <Icon
-                  className={cn('relative z-10 h-4 w-4', active && 'text-skyaccent')}
-                  aria-hidden="true"
-                />
-                <span className="relative z-10 whitespace-nowrap">{item.label}</span>
-              </Link>
-            );
-          })}
+                  <span className="whitespace-nowrap">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </nav>
     </>

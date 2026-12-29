@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { getFreeResources } from '@/lib/catalog-repo';
-import { getZzzStreamStatus } from '@/lib/status-service';
 import { ResourcesPageClient } from '@/components/pages/ResourcesPageClient';
 
 export const dynamic = 'force-dynamic';
@@ -12,15 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ResourcesPage() {
-  const [resources, status] = await Promise.all([
-    getFreeResources('all'),
-    getZzzStreamStatus().catch(() => null),
-  ]);
+  const resources = await getFreeResources('all');
 
-  return (
-    <ResourcesPageClient
-      resources={resources}
-      zzzOnline={status ? status.status === 'online' : null}
-    />
-  );
+  return <ResourcesPageClient resources={resources} />;
 }

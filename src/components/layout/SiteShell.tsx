@@ -1,18 +1,10 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { EcosystemProject } from '@/data/ecosystem';
-import { useSound } from '@/components/providers/SoundProvider';
 import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
-import { ReadingProgress } from '@/components/ui/ReadingProgress';
-import { AdaptiveNavbar } from '@/components/navigation/AdaptiveNavbar';
+import { useNavigationChrome } from '@/components/providers/NavigationChromeProvider';
 import { Footer } from '@/components/sections/Footer';
-
-const CommandPalette = dynamic(
-  () => import('@/components/navigation/CommandPalette').then((m) => m.CommandPalette),
-  { ssr: false }
-);
 
 interface SiteShellProps {
   children: React.ReactNode;
@@ -24,50 +16,30 @@ interface SiteShellProps {
 
 export function SiteShell({
   children,
-  zzzOnline = null,
-  projects = [],
+  zzzOnline,
+  projects,
   onSelectProject,
   onReplayIntro,
 }: SiteShellProps) {
-  const [commandOpen, setCommandOpen] = useState(false);
-  const { play } = useSound();
   const { scrollToElement } = useSmoothScroll();
+  const { registerPageChrome, resetPageChrome } = useNavigationChrome();
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCommandOpen((prev) => {
-          const next = !prev;
-          play(next ? 'glass' : 'close');
-          return next;
-        });
-      }
+    registerPageChrome({
+      zzzOnline,
+      projects,
+      onSelectProject,
+      onReplayIntro,
+    });
+    return () => {
+      resetPageChrome();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [play]);
+  }, [zzzOnline, projects, onSelectProject, onReplayIntro, registerPageChrome, resetPageChrome]);
 
   return (
     <>
-      <ReadingProgress />
-      <AdaptiveNavbar
-        onOpenCommand={() => setCommandOpen(true)}
-        onReplayIntro={onReplayIntro}
-        zzzOnline={zzzOnline}
-      />
-
       <main className="relative min-h-[82svh]">{children}</main>
-
       <Footer onBackToTop={() => scrollToElement(0, 0)} />
-
-      <CommandPalette
-        open={commandOpen}
-        onClose={() => setCommandOpen(false)}
-        projects={projects}
-        onSelectProject={onSelectProject}
-        onReplayIntro={onReplayIntro}
-      />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { OWNER_PROFILE } from '@/data/ecosystem';
 import { publicEnv } from '@/lib/env';
 import { SoundProvider } from '@/components/providers/SoundProvider';
 import { SmoothScrollProvider } from '@/components/providers/SmoothScrollProvider';
+import { NavigationChromeProvider } from '@/components/providers/NavigationChromeProvider';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -89,7 +90,9 @@ export default function RootLayout({
         <div className="ambient-canopy" aria-hidden="true" />
         <div className="film-grain" aria-hidden="true" />
         <SoundProvider>
-          <SmoothScrollProvider>{children}</SmoothScrollProvider>
+          <SmoothScrollProvider>
+            <NavigationChromeProvider>{children}</NavigationChromeProvider>
+          </SmoothScrollProvider>
         </SoundProvider>
       </body>
     </html>

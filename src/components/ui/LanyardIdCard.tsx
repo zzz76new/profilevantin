@@ -1,0 +1,323 @@
+'use client';
+
+import Image from 'next/image';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, RotateCw } from 'lucide-react';
+import { OWNER_PROFILE } from '@/data/ecosystem';
+import { useSound } from '@/components/providers/SoundProvider';
+import { cn } from '@/lib/utils';
+
+/**
+ * Lanyard ID Card (lấy cảm hứng từ Fragma UI — Lanyard ID):
+ * - Thẻ đeo kỹ sư tương tác kéo-thả có vật lý lò xo giảm chấn (damped spring).
+ * - Chỉ chạy requestAnimationFrame KHI người dùng kéo/thả thẻ, tự dừng về 0 CPU khi thẻ đứng yên!
+ * - Hỗ trợ lật mặt trước/sau mượt, touch-action thân thiện mobile, đồng bộ màu Đen – Trắng – Xanh da trời nhẹ.
+ */
+export function LanyardIdCard() {
+  const cardWrapRef = useRef<HTMLDivElement | null>(null);
+  const strapPathRef = useRef<SVGPathElement | null>(null);
+  const [flipped, setFlipped] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const { play } = useSound();
+
+  // Physics state kept strictly in refs (zero React re-renders during drag/spring!)
+  const physicsRef = useRef({
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    targetX: 0,
+    targetY: 0,
+    active: false,
+    pointerId: -1,
+    startX: 0,
+    startY: 0,
+    rafId: 0,
+  });
+
+  useEffect(() => {
+    const p = physicsRef.current;
+
+    const applyTransform = () => {
+      const wrap = cardWrapRef.current;
+      if (wrap) {
+        const rotateZ = Math.max(-14, Math.min(14, p.x * 0.22));
+        const rotateX = Math.max(-8, Math.min(8, -p.y * 0.14));
+        wrap.style.transform = `translate3d(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px, 0) rotateZ(${rotateZ.toFixed(2)}deg) rotateX(${rotateX.toFixed(2)}deg)`;
+      }
+      const path = strapPathRef.current;
+      if (path) {
+        // Dynamic SVG lanyard strap anchored at top center (130, 0) -> clip point (130 + x, 58 + y)
+        const endX = 130 + p.x;
+        const endY = 58 + p.y;
+        const ctrlX = 130 + p.x * 0.35;
+        const ctrlY = 28 + p.y * 0.55;
+        path.setAttribute('d', `M 130 0 Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}`);
+      }
+    };
+
+    const tick = () => {
+      p.rafId = 0;
+      const stiffness = p.active ? 0.34 : 0.15;
+      const damping = p.active ? 0.62 : 0.78;
+
+      const ax = (p.targetX - p.x) * stiffness;
+      const ay = (p.targetY - p.y) * stiffness;
+      p.vx = (p.vx + ax) * damping;
+      p.vy = (p.vy + ay) * damping;
+      p.x += p.vx;
+      p.y += p.vy;
+
+      applyTransform();
+
+      const stillMoving =
+        p.active ||
+        Math.abs(p.x) > 0.15 ||
+        Math.abs(p.y) > 0.15 ||
+        Math.abs(p.vx) > 0.15 ||
+        Math.abs(p.vy) > 0.15;
+
+      if (stillMoving) {
+        p.rafId = window.requestAnimationFrame(tick);
+      } else {
+        p.x = 0;
+        p.y = 0;
+        p.vx = 0;
+        p.vy = 0;
+        applyTransform();
+      }
+    };
+
+    (physicsRef.current as typeof p & { startLoop?: () => void }).startLoop = () => {
+      if (!p.rafId) {
+        p.rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    applyTransform();
+
+    return () => {
+      if (p.rafId) window.cancelAnimationFrame(p.rafId);
+    };
+  }, []);
+
+  const wakePhysics = () => {
+    const fn = (physicsRef.current as typeof physicsRef.current & { startLoop?: () => void })
+      .startLoop;
+    fn?.();
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Không chiếm quyền bấm link/button bên trong thẻ
+    if ((e.target as HTMLElement).closest('a, button')) return;
+    const p = physicsRef.current;
+    p.active = true;
+    p.pointerId = e.pointerId;
+    p.startX = e.clientX - p.x;
+    p.startY = e.clientY - p.y;
+    setDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    play('hover');
+    wakePhysics();
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const p = physicsRef.current;
+    if (!p.active || p.pointerId !== e.pointerId) return;
+    const rawX = e.clientX - p.startX;
+    const rawY = e.clientY - p.startY;
+    // Clamp đàn hồi tự nhiên giống dây đeo thật
+    p.targetX = Math.max(-56, Math.min(56, rawX * 0.72));
+    p.targetY = Math.max(-24, Math.min(46, rawY * 0.65));
+    wakePhysics();
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const p = physicsRef.current;
+    if (!p.active || p.pointerId !== e.pointerId) return;
+    p.active = false;
+    p.pointerId = -1;
+    p.targetX = 0;
+    p.targetY = 0;
+    setDragging(false);
+    play('glass');
+    wakePhysics();
+  };
+
+  return (
+    <div className="liquid-glass specular-rim relative flex h-full min-h-[340px] flex-col items-center justify-between overflow-hidden rounded-[22px] px-4 pb-5 pt-0">
+      {/* Subtle engineering grid backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-35"
+        style={{
+          backgroundImage:
+            'radial-gradient(rgba(186, 230, 253, 0.22) 0.75px, transparent 0.75px)',
+          backgroundSize: '18px 18px',
+          maskImage: 'radial-gradient(ellipse at 50% 45%, black 35%, transparent 80%)',
+        }}
+      />
+
+      {/* Top anchor + dynamic lanyard strap SVG */}
+      <div className="relative flex w-full max-w-[260px] flex-col items-center">
+        <div
+          aria-hidden="true"
+          className="z-10 h-2.5 w-14 rounded-b-lg border-x border-b border-white/20 bg-surface-3"
+        />
+        <svg
+          viewBox="0 0 260 66"
+          className="pointer-events-none -mt-1 h-[62px] w-[260px] overflow-visible"
+          aria-hidden="true"
+        >
+          <path
+            ref={strapPathRef}
+            d="M 130 0 Q 130 28 130 58"
+            fill="none"
+            stroke="rgba(186, 230, 253, 0.45)"
+            strokeWidth="12"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 130 0 V 14"
+            stroke="rgba(255, 255, 255, 0.25)"
+            strokeWidth="2"
+          />
+        </svg>
+
+        {/* Draggable Lanyard Card */}
+        <div
+          ref={cardWrapRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+          style={{ transformOrigin: '50% -20px', perspective: '900px' }}
+          className={cn(
+            'relative -mt-3 w-[236px] select-none touch-none rounded-[20px] border border-white/15 bg-gradient-to-b from-[#1a1b22] via-[#121318] to-[#0c0d11] p-4 shadow-[0_14px_34px_rgba(0,0,0,0.55)]',
+            dragging ? 'cursor-grabbing border-skyaccent-soft/45' : 'cursor-grab hover:border-skyaccent-soft/35'
+          )}
+        >
+          {/* Metal clasp & punch hole */}
+          <div className="mb-3 flex flex-col items-center">
+            <span
+              aria-hidden="true"
+              className="-mt-6 mb-2 h-4 w-7 rounded-md border border-skyaccent-soft/40 bg-[#1c202a]"
+            />
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-9 rounded-full bg-black/75 ring-1 ring-white/15"
+            />
+          </div>
+
+          {!flipped ? (
+            /* Front of ID Badge */
+            <div className="space-y-3.5">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-medium tracking-wider text-skyaccent-soft">
+                  ID · VT-2026
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFlipped(true);
+                    play('switch');
+                  }}
+                  aria-label="Lật mặt sau thẻ cá nhân"
+                  className="inline-flex h-7 items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2 text-[11px] text-ink-secondary transition-colors hover:border-skyaccent-soft/40 hover:text-ink-primary"
+                >
+                  <RotateCw className="h-3 w-3" aria-hidden="true" />
+                  <span>Lật</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-skyaccent-soft/40 bg-white">
+                  <Image
+                    src="/avatar.jpg"
+                    alt="Đinh Văn Tín"
+                    fill
+                    sizes="56px"
+                    className="object-cover"
+                  />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-ink-primary">
+                    {OWNER_PROFILE.fullName}
+                  </p>
+                  <p className="truncate text-xs text-ink-secondary">Vi mạch · Điện tử</p>
+                  <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-skyaccent-soft/30 bg-skyaccent/10 px-2 py-0.5 font-mono text-[10px] text-skyaccent-soft">
+                    <span className="h-1.5 w-1.5 rounded-full bg-skyaccent" aria-hidden="true" />
+                    BUILDER
+                  </span>
+                </div>
+              </div>
+
+              {/* Minimal IC contact chip + barcode */}
+              <div className="flex items-center justify-between border-t border-white/10 pt-3">
+                <div
+                  aria-hidden="true"
+                  className="grid h-6 w-8 grid-cols-3 gap-0.5 rounded border border-skyaccent-soft/35 bg-skyaccent/10 p-1"
+                >
+                  <span className="rounded-[1px] bg-skyaccent-soft/60" />
+                  <span className="rounded-[1px] bg-white/30" />
+                  <span className="rounded-[1px] bg-skyaccent-soft/60" />
+                  <span className="rounded-[1px] bg-white/30" />
+                  <span className="rounded-[1px] bg-skyaccent-soft/80" />
+                  <span className="rounded-[1px] bg-white/30" />
+                </div>
+                <span className="font-mono text-[11px] tracking-[0.2em] text-ink-muted">
+                  ||| || ||| |
+                </span>
+              </div>
+            </div>
+          ) : (
+            /* Back of ID Badge: Quick Verified Links */
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-medium text-skyaccent-soft">
+                  VERIFIED LINKS
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFlipped(false);
+                    play('switch');
+                  }}
+                  aria-label="Quay lại mặt trước thẻ"
+                  className="inline-flex h-7 items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2 text-[11px] text-ink-secondary transition-colors hover:border-skyaccent-soft/40 hover:text-ink-primary"
+                >
+                  <RotateCw className="h-3 w-3" aria-hidden="true" />
+                  <span>Trước</span>
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                {[
+                  { label: 'ZzzStream', href: OWNER_PROFILE.links.zzzstream },
+                  { label: `TikTok ${OWNER_PROFILE.links.tiktokHandle}`, href: OWNER_PROFILE.links.tiktok },
+                  { label: `Telegram ${OWNER_PROFILE.links.telegramHandle}`, href: OWNER_PROFILE.links.telegram },
+                ].map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => play('click')}
+                    className="flex min-h-[34px] items-center justify-between rounded-lg border border-white/12 bg-white/[0.04] px-2.5 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:text-skyaccent-soft"
+                  >
+                    <span className="truncate">{link.label}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <p className="relative z-10 mt-4 font-mono text-[11px] text-ink-muted">
+        Kéo thẻ để thử đàn hồi · Bấm &ldquo;Lật&rdquo; xem liên kết
+      </p>
+    </div>
+  );
+}

@@ -5,13 +5,9 @@ import { OWNER_PROFILE, SKILL_MARQUEE_ITEMS } from '@/data/ecosystem';
 import { ensureGsapRegistered, gsap } from '@/lib/gsap';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { LiquidCard } from '@/components/ui/LiquidCard';
-import { SmartImage } from '@/components/ui/SmartImage';
+import { LanyardIdCard } from '@/components/ui/LanyardIdCard';
 
-interface AboutCraftSectionProps {
-  hardwareImageSrc: string | null;
-}
-
-export function AboutCraftSection({ hardwareImageSrc }: AboutCraftSectionProps) {
+export function AboutCraftSection() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const reduced = useReducedMotion();
 
@@ -78,50 +74,46 @@ export function AboutCraftSection({ hardwareImageSrc }: AboutCraftSectionProps) 
           <div className="flex h-full flex-col justify-between gap-6">
             <div className="space-y-4 text-base leading-relaxed text-ink-secondary">
               <p>
-                Mình là sinh viên <span className="font-medium text-ink-primary">{OWNER_PROFILE.major}</span>.
-                Ngoài phần cứng, mạch số và Verilog trên lớp, mình thích tự dựng web cá nhân và sản xuất video ngắn.
+                Mình là sinh viên{' '}
+                <span className="font-medium text-ink-primary">{OWNER_PROFILE.major}</span>. Ngoài
+                phần cứng, mạch số và Verilog trên lớp, mình thích tự dựng web cá nhân và sản xuất
+                video ngắn.
               </p>
               <p>
-                Website này tổng hợp các dự án đang chạy (<span className="font-medium text-ink-primary">ZzzStream</span>,{' '}
-                <span className="font-medium text-ink-primary">TikTok</span>), danh mục tài khoản hỗ trợ qua Telegram và kho tài liệu miễn phí.
+                Website này tổng hợp các dự án đang chạy (
+                <span className="font-medium text-ink-primary">ZzzStream</span>,{' '}
+                <span className="font-medium text-ink-primary">TikTok</span>), danh mục tài khoản hỗ
+                trợ qua Telegram và kho tài liệu miễn phí.
               </p>
             </div>
 
             <dl className="grid grid-cols-1 gap-4 border-t border-white/10 pt-5 sm:grid-cols-3">
               <div>
                 <dt className="text-xs font-medium text-ink-muted">Chuyên ngành</dt>
-                <dd className="mt-1 text-sm font-semibold text-ink-primary">Vi mạch &amp; Điện tử</dd>
+                <dd className="mt-1 text-sm font-semibold text-ink-primary">
+                  Vi mạch &amp; Điện tử
+                </dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-ink-muted">Đang vận hành</dt>
-                <dd className="mt-1 text-sm font-semibold text-ink-primary">ZzzStream &amp; TikTok</dd>
+                <dd className="mt-1 text-sm font-semibold text-ink-primary">
+                  ZzzStream &amp; TikTok
+                </dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-ink-muted">Khu vực</dt>
-                <dd className="mt-1 text-sm font-semibold text-ink-primary">{OWNER_PROFILE.location}</dd>
+                <dd className="mt-1 text-sm font-semibold text-ink-primary">
+                  {OWNER_PROFILE.location}
+                </dd>
               </div>
             </dl>
           </div>
         </LiquidCard>
 
-        <LiquidCard interactiveTilt={false} className="overflow-hidden p-0 lg:col-span-5">
-          <div className="relative h-64 w-full sm:h-72 lg:h-full lg:min-h-[260px]">
-            <SmartImage
-              src={hardwareImageSrc}
-              alt="Ảnh cận cảnh vi mạch bán dẫn"
-              sizes="(max-width: 1024px) 100vw, 42vw"
-              fallback={
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#14171f] to-[#0a0b0e]">
-                  <span className="font-mono text-xs text-ink-secondary">Silicon · Hardware</span>
-                </div>
-              }
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090b]/75 via-[#09090b]/15 to-transparent"
-            />
-          </div>
-        </LiquidCard>
+        {/* Interactive Fragma-inspired Lanyard ID Badge */}
+        <div className="lg:col-span-5">
+          <LanyardIdCard />
+        </div>
       </div>
 
       {/* Infinite marquee with feathered edges */}

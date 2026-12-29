@@ -314,12 +314,57 @@ body {
   .live-dot-pulse,
   .intro-ring-css,
   .intro-avatar-frame,
-  .intro-fade-up {
+  .intro-fade-up,
+  .bare-arc-spin,
+  .void-wake-pulse,
+  .nav-progress-bar {
     animation: none !important;
   }
   * {
     scroll-behavior: auto !important;
   }
+}
+
+/* Bare Arc minimal loader (Fragma UI inspired, pure CSS GPU transform) */
+@keyframes bare-arc-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.bare-arc-spin {
+  animation: bare-arc-rotate 0.82s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite;
+}
+
+/* Subtle navbar route transition shimmer */
+@keyframes nav-shimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.nav-progress-bar {
+  background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.85), transparent);
+  animation: nav-shimmer 0.9s linear infinite;
+}
+
+/* Void Wake 404 concentric ripple (pure transform + opacity, zero WebGL) */
+@keyframes void-wake-breathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: scale(1.045);
+    opacity: 0.72;
+  }
+}
+
+.void-wake-pulse {
+  animation: void-wake-breathe 5.2s ease-in-out infinite;
 }
 
 .vt-chip {

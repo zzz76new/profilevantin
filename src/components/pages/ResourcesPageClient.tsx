@@ -8,15 +8,14 @@ import { ResourceDetailModal } from '@/components/ui/ResourceDetailModal';
 
 interface ResourcesPageClientProps {
   resources: FreeResource[];
-  zzzOnline: boolean | null;
 }
 
-export function ResourcesPageClient({ resources, zzzOnline }: ResourcesPageClientProps) {
+export function ResourcesPageClient({ resources }: ResourcesPageClientProps) {
   const [selectedResource, setSelectedResource] = useState<FreeResource | null>(null);
 
   return (
     <>
-      <SiteShell zzzOnline={zzzOnline}>
+      <SiteShell>
         <ResourcesSection
           resources={resources}
           onSelectResource={(item) => setSelectedResource(item)}

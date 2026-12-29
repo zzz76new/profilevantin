@@ -99,7 +99,7 @@ export function ProfileHubClient({
           resourceCount={resourceCount}
         />
 
-        <AboutCraftSection hardwareImageSrc={media.aboutHardware ?? null} />
+        <AboutCraftSection />
         <ContactSection />
       </SiteShell>
 

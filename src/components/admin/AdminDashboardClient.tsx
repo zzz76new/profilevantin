@@ -22,6 +22,10 @@ import {
   AlertCircle,
   CheckCircle2,
   UploadCloud,
+  Search,
+  Pencil,
+  X,
+  BarChart3,
 } from 'lucide-react';
 import {
   AVAILABLE_APP_LOGOS,
@@ -66,57 +70,66 @@ function slugify(value: string): string {
     .slice(0, 60);
 }
 
-const SUPABASE_SCHEMA_SQL = `-- Schema cho Supabase / PostgreSQL (My Web Portfolio-ZZZ)
--- Chạy một lần trong Supabase Dashboard -> SQL Editor
+function normalizeSearch(value: string): string {
+  return value
+    .replace(/[đĐ]/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
 
-create table if not exists public.account_offers (
-  id text primary key,
-  title text not null,
-  logo text not null,
-  category text not null check (category in ('ai','design','study','media','custom')),
-  category_label text not null,
-  status text not null default 'available' check (status in ('available','limited','contact')),
-  status_label text not null,
-  summary text not null,
-  telegram_prefill text not null,
-  sort_order int not null default 0,
-  created_at timestamptz not null default now()
-);
+const SUPABASE_SCHEMA_SQL = `DO $$
+BEGIN
+  create table if not exists public.account_offers (
+    id text primary key,
+    title text not null,
+    logo text not null,
+    category text not null check (category in ('ai','design','study','media','custom')),
+    category_label text not null,
+    status text not null default 'available' check (status in ('available','limited','contact')),
+    status_label text not null,
+    summary text not null,
+    telegram_prefill text not null,
+    sort_order int not null default 0,
+    created_at timestamptz not null default now()
+  );
 
-create table if not exists public.free_resources (
-  id text primary key,
-  slug text unique not null,
-  kind text not null check (kind in ('skill','academic','link')),
-  title text not null,
-  format text not null check (format in ('LINK','SKILL','PDF','DOCX','PPTX','TXT','APK','EXE','ZIP')),
-  tag text not null,
-  summary text not null,
-  updated_at text not null,
-  file_size text,
-  highlights jsonb not null default '[]'::jsonb,
-  snippet_title text,
-  snippet text,
-  external_url text,
-  download_url text,
-  created_at timestamptz not null default now()
-);
+  create table if not exists public.free_resources (
+    id text primary key,
+    slug text unique not null,
+    kind text not null check (kind in ('skill','academic','link')),
+    title text not null,
+    format text not null check (format in ('LINK','SKILL','PDF','DOCX','PPTX','TXT','APK','EXE','ZIP')),
+    tag text not null,
+    summary text not null,
+    updated_at text not null,
+    file_size text,
+    highlights jsonb not null default '[]'::jsonb,
+    snippet_title text,
+    snippet text,
+    external_url text,
+    download_url text,
+    created_at timestamptz not null default now()
+  );
 
-create index if not exists idx_account_offers_category_sort
-  on public.account_offers (category, sort_order, created_at desc);
+  create index if not exists idx_account_offers_category_sort
+    on public.account_offers (category, sort_order, created_at desc);
 
-create index if not exists idx_free_resources_kind_format
-  on public.free_resources (kind, format, created_at desc);
+  create index if not exists idx_free_resources_kind_format
+    on public.free_resources (kind, format, created_at desc);
 
-alter table public.account_offers enable row level security;
-alter table public.free_resources enable row level security;
+  alter table public.account_offers enable row level security;
+  alter table public.free_resources enable row level security;
 
-drop policy if exists "Public read account_offers" on public.account_offers;
-create policy "Public read account_offers"
-  on public.account_offers for select to anon, authenticated using (true);
+  drop policy if exists "Public read account_offers" on public.account_offers;
+  create policy "Public read account_offers"
+    on public.account_offers for select to anon, authenticated using (true);
 
-drop policy if exists "Public read free_resources" on public.free_resources;
-create policy "Public read free_resources"
-  on public.free_resources for select to anon, authenticated using (true);`;
+  drop policy if exists "Public read free_resources" on public.free_resources;
+  create policy "Public read free_resources"
+    on public.free_resources for select to anon, authenticated using (true);
+END $$;`;
 
 interface AdminDashboardClientProps {
   initialAuthConfigured: boolean;
@@ -144,7 +157,8 @@ export function AdminDashboardClient({
   const [accounts, setAccounts] = useState<AccountOffer[]>(initialAccounts);
   const [resources, setResources] = useState<FreeResource[]>(initialResources);
   const [tab, setTab] = useState<AdminTab>(
-    initialHealth.supabaseConfigured && (!initialHealth.accountTableReady || !initialHealth.resourceTableReady)
+    initialHealth.supabaseConfigured &&
+      (!initialHealth.accountTableReady || !initialHealth.resourceTableReady)
       ? 'schema'
       : 'resources'
   );
@@ -157,7 +171,15 @@ export function AdminDashboardClient({
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
 
-  // Resource form state
+  // Advanced DB filters (rc26 work-app style)
+  const [resFilterFmt, setResFilterFmt] = useState<'all' | ResourceFormat>('all');
+  const [resSearch, setResSearch] = useState('');
+  const [accFilterCat, setAccFilterCat] = useState<'all' | AccountCategory>('all');
+  const [accSearch, setAccSearch] = useState('');
+
+  // Resource form state (supports create + in-place edit)
+  const [editingResId, setEditingResId] = useState<string | null>(null);
+  const [editingResSlug, setEditingResSlug] = useState<string | null>(null);
   const [resKind, setResKind] = useState<ResourceKind>('academic');
   const [resFormat, setResFormat] = useState<ResourceFormat>('PDF');
   const [resTitle, setResTitle] = useState('');
@@ -170,7 +192,8 @@ export function AdminDashboardClient({
   const [resSnippetTitle, setResSnippetTitle] = useState('');
   const [resSnippet, setResSnippet] = useState('');
 
-  // Account form state
+  // Account form state (supports create + in-place edit)
+  const [editingAccId, setEditingAccId] = useState<string | null>(null);
   const [accTitle, setAccTitle] = useState('');
   const [accLogo, setAccLogo] = useState<string>(AVAILABLE_APP_LOGOS[0].src);
   const [accCategory, setAccCategory] = useState<AccountCategory>('ai');
@@ -179,16 +202,61 @@ export function AdminDashboardClient({
   const [accPrefill, setAccPrefill] = useState('');
 
   const { play } = useSound();
-
   const tablesReady = health.accountTableReady && health.resourceTableReady;
+
+  // Mini chart metrics (pure computed array, zero chart library bloat)
+  const resourceFormatStats = useMemo(() => {
+    const counts = new Map<ResourceFormat, number>();
+    for (const r of resources) {
+      counts.set(r.format, (counts.get(r.format) ?? 0) + 1);
+    }
+    const max = Math.max(1, ...counts.values());
+    return RESOURCE_FORMATS.map((fmt) => ({
+      format: fmt,
+      label: RESOURCE_FORMAT_META[fmt].shortLabel,
+      count: counts.get(fmt) ?? 0,
+      pct: Math.round(((counts.get(fmt) ?? 0) / max) * 100),
+    }));
+  }, [resources]);
+
+  const accountCategoryStats = useMemo(() => {
+    const cats: AccountCategory[] = ['ai', 'design', 'study', 'media', 'custom'];
+    const counts = new Map<AccountCategory, number>();
+    for (const a of accounts) {
+      counts.set(a.category, (counts.get(a.category) ?? 0) + 1);
+    }
+    const max = Math.max(1, ...counts.values());
+    return cats.map((cat) => ({
+      category: cat,
+      label: CATEGORY_LABELS[cat],
+      count: counts.get(cat) ?? 0,
+      pct: Math.round(((counts.get(cat) ?? 0) / max) * 100),
+    }));
+  }, [accounts]);
+
+  const filteredResources = useMemo(() => {
+    let list = resFilterFmt === 'all' ? resources : resources.filter((r) => r.format === resFilterFmt);
+    const q = normalizeSearch(resSearch);
+    if (!q) return list;
+    list = list.filter((r) => normalizeSearch(`${r.title} ${r.tag} ${r.format} ${r.summary}`).includes(q));
+    return list;
+  }, [resources, resFilterFmt, resSearch]);
+
+  const filteredAccounts = useMemo(() => {
+    let list = accFilterCat === 'all' ? accounts : accounts.filter((a) => a.category === accFilterCat);
+    const q = normalizeSearch(accSearch);
+    if (!q) return list;
+    list = list.filter((a) => normalizeSearch(`${a.title} ${a.categoryLabel} ${a.summary}`).includes(q));
+    return list;
+  }, [accounts, accFilterCat, accSearch]);
 
   const resourcePreview = useMemo<FreeResource>(() => {
     const cleanTitle = resTitle.trim() || 'Tên tài liệu / liên kết';
-    const slug = slugify(cleanTitle) || 'tai-nguyen-moi';
+    const slug = editingResSlug || slugify(cleanTitle) || 'tai-nguyen-moi';
     const now = new Date();
     const updatedAt = `${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
     return {
-      id: `${resKind}-${slug}`,
+      id: editingResId || `${resKind}-${slug}`,
       slug,
       kind: resKind,
       title: cleanTitle,
@@ -207,6 +275,8 @@ export function AdminDashboardClient({
       downloadUrl: resDownloadUrl.trim() || null,
     };
   }, [
+    editingResId,
+    editingResSlug,
     resKind,
     resFormat,
     resTitle,
@@ -222,7 +292,7 @@ export function AdminDashboardClient({
 
   const accountPreview = useMemo<AccountOffer>(() => {
     const cleanTitle = accTitle.trim() || 'Tên gói tài khoản';
-    const id = slugify(cleanTitle) || 'goi-moi';
+    const id = editingAccId || slugify(cleanTitle) || 'goi-moi';
     return {
       id,
       title: cleanTitle,
@@ -235,7 +305,56 @@ export function AdminDashboardClient({
       telegramPrefill:
         accPrefill.trim() || `Chào Tín, mình muốn hỏi giá gói ${cleanTitle}.`,
     };
-  }, [accTitle, accLogo, accCategory, accStatus, accSummary, accPrefill]);
+  }, [editingAccId, accTitle, accLogo, accCategory, accStatus, accSummary, accPrefill]);
+
+  const resetResourceForm = () => {
+    setEditingResId(null);
+    setEditingResSlug(null);
+    setResTitle('');
+    setResTag('');
+    setResSummary('');
+    setResFileSize('');
+    setResExternalUrl('');
+    setResDownloadUrl('');
+    setResHighlightsText('');
+    setResSnippetTitle('');
+    setResSnippet('');
+  };
+
+  const resetAccountForm = () => {
+    setEditingAccId(null);
+    setAccTitle('');
+    setAccSummary('');
+    setAccPrefill('');
+  };
+
+  const startEditResource = (item: FreeResource) => {
+    setEditingResId(item.id);
+    setEditingResSlug(item.slug);
+    setResKind(item.kind);
+    setResFormat(item.format);
+    setResTitle(item.title);
+    setResTag(item.tag);
+    setResSummary(item.summary);
+    setResFileSize(item.fileSize ?? '');
+    setResExternalUrl(item.externalUrl ?? '');
+    setResDownloadUrl(item.downloadUrl ?? '');
+    setResHighlightsText((item.highlights ?? []).join('\n'));
+    setResSnippetTitle(item.snippetTitle ?? '');
+    setResSnippet(item.snippet ?? '');
+    play('click');
+  };
+
+  const startEditAccount = (item: AccountOffer) => {
+    setEditingAccId(item.id);
+    setAccTitle(item.title);
+    setAccLogo(item.logo);
+    setAccCategory(item.category);
+    setAccStatus(item.status);
+    setAccSummary(item.summary);
+    setAccPrefill(item.telegramPrefill);
+    play('click');
+  };
 
   const refreshAdminData = async () => {
     setBusy(true);
@@ -348,6 +467,8 @@ export function AdminDashboardClient({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...(editingResId ? { id: editingResId } : {}),
+          ...(editingResSlug ? { slug: editingResSlug } : {}),
           kind: resKind,
           format: resFormat,
           title: resTitle.trim(),
@@ -374,17 +495,15 @@ export function AdminDashboardClient({
         play('error');
         return;
       }
-      setResources((prev) => [json.data!, ...prev.filter((r) => r.id !== json.data!.id)]);
-      setResTitle('');
-      setResTag('');
-      setResSummary('');
-      setResFileSize('');
-      setResExternalUrl('');
-      setResDownloadUrl('');
-      setResHighlightsText('');
-      setResSnippetTitle('');
-      setResSnippet('');
-      setNotice({ type: 'success', text: `Đã lưu "${json.data.title}" lên Supabase.` });
+      const saved = json.data;
+      setResources((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
+      setNotice({
+        type: 'success',
+        text: editingResId
+          ? `Đã cập nhật "${saved.title}".`
+          : `Đã lưu "${saved.title}" lên Supabase.`,
+      });
+      resetResourceForm();
       play('success');
     } catch {
       setNotice({ type: 'error', text: 'Lỗi mạng khi lưu tài nguyên.' });
@@ -408,6 +527,7 @@ export function AdminDashboardClient({
         return;
       }
       setResources((prev) => prev.filter((r) => r.id !== item.id));
+      if (editingResId === item.id) resetResourceForm();
       setNotice({ type: 'success', text: `Đã xóa "${item.title}".` });
       play('click');
     } catch {
@@ -428,6 +548,7 @@ export function AdminDashboardClient({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...(editingAccId ? { id: editingAccId } : {}),
           title: accTitle.trim(),
           logo: accLogo,
           category: accCategory,
@@ -448,11 +569,15 @@ export function AdminDashboardClient({
         play('error');
         return;
       }
-      setAccounts((prev) => [json.data!, ...prev.filter((a) => a.id !== json.data!.id)]);
-      setAccTitle('');
-      setAccSummary('');
-      setAccPrefill('');
-      setNotice({ type: 'success', text: `Đã lưu "${json.data.title}" lên Supabase.` });
+      const saved = json.data;
+      setAccounts((prev) => [saved, ...prev.filter((a) => a.id !== saved.id)]);
+      setNotice({
+        type: 'success',
+        text: editingAccId
+          ? `Đã cập nhật "${saved.title}".`
+          : `Đã lưu "${saved.title}" lên Supabase.`,
+      });
+      resetAccountForm();
       play('success');
     } catch {
       setNotice({ type: 'error', text: 'Lỗi mạng khi lưu tài khoản.' });
@@ -476,6 +601,7 @@ export function AdminDashboardClient({
         return;
       }
       setAccounts((prev) => prev.filter((a) => a.id !== item.id));
+      if (editingAccId === item.id) resetAccountForm();
       setNotice({ type: 'success', text: `Đã xóa "${item.title}".` });
       play('click');
     } catch {
@@ -509,9 +635,9 @@ export function AdminDashboardClient({
   };
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-6xl px-5 pb-20 pt-8 sm:px-8">
+    <div className="mx-auto min-h-screen w-full max-w-6xl px-4 pb-20 pt-6 sm:px-8 sm:pt-8">
       {/* Top admin bar */}
-      <header className="mb-7 flex flex-col justify-between gap-4 border-b border-white/10 pb-6 md:flex-row md:items-center">
+      <header className="mb-6 flex flex-col justify-between gap-4 border-b border-white/10 pb-5 md:flex-row md:items-center">
         <div className="flex items-center gap-3.5">
           <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-skyaccent-soft/45 bg-white">
             <Image src="/avatar.jpg" alt="Admin Văn Tín" fill sizes="48px" className="object-cover" />
@@ -540,7 +666,7 @@ export function AdminDashboardClient({
             </div>
             <p className="text-xs text-ink-secondary sm:text-sm">
               {tablesReady
-                ? `DB hiện có: ${health.resourceDbCount} tài nguyên · ${health.accountDbCount} loại tài khoản`
+                ? `DB hiện có: ${resources.length} tài nguyên · ${accounts.length} loại tài khoản`
                 : 'Cần chạy SQL ở tab "SQL Database" để khởi tạo 2 bảng Supabase'}
             </p>
           </div>
@@ -587,18 +713,28 @@ export function AdminDashboardClient({
           <div
             role={notice.type === 'error' ? 'alert' : 'status'}
             className={cn(
-              'mb-6 flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm',
+              'mb-6 flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm',
               notice.type === 'success'
                 ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-100'
                 : 'border-rose-400/35 bg-rose-500/15 text-rose-100'
             )}
           >
-            {notice.type === 'success' ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            )}
-            <span>{notice.text}</span>
+            <div className="flex items-center gap-2.5">
+              {notice.type === 'success' ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>{notice.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              aria-label="Đóng thông báo"
+              className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/10"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
           </div>
         )}
 
@@ -620,10 +756,12 @@ export function AdminDashboardClient({
 
               {!authConfigured ? (
                 <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-100">
-                  Chưa đặt biến môi trường <code className="font-mono font-semibold">ADMIN_PASSCODE</code>{' '}
-                  (tối thiểu 6 ký tự) trên Vercel. Hãy vào{' '}
+                  Chưa đặt biến môi trường{' '}
+                  <code className="font-mono font-semibold">ADMIN_PASSCODE</code> (tối thiểu 6 ký
+                  tự) trên Vercel. Hãy vào{' '}
                   <strong>Vercel → Settings → Environment Variables</strong>, thêm{' '}
-                  <code className="font-mono">ADMIN_PASSCODE</code> rồi Redeploy để mở khóa đăng nhập.
+                  <code className="font-mono">ADMIN_PASSCODE</code> rồi Redeploy để mở khóa đăng
+                  nhập.
                 </div>
               ) : (
                 <form onSubmit={(e) => void handleLogin(e)} className="space-y-4">
@@ -673,7 +811,6 @@ export function AdminDashboardClient({
               )}
             </div>
 
-            {/* Still let owner copy SQL schema cleanly even before setting ADMIN_PASSCODE */}
             <div className="liquid-glass rounded-[22px] p-5 sm:p-6">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-base font-semibold text-ink-primary">
@@ -704,33 +841,126 @@ export function AdminDashboardClient({
           </div>
         ) : (
           <>
-            {/* Connected action strip */}
-            <div className="liquid-glass-subtle mb-7 flex flex-col justify-between gap-3 rounded-2xl border border-white/12 px-5 py-4 sm:flex-row sm:items-center">
-              <div className="text-sm text-ink-secondary">
-                {tablesReady
-                  ? 'Thay đổi tại đây sẽ cập nhật trực tiếp lên Supabase và hiển thị ngay ngoài web.'
-                  : 'Bảng Supabase chưa được tạo — hãy sang tab "SQL Database", sao chép SQL và chạy trong Supabase SQL Editor.'}
+            {/* Work-App Overview Row (KPIs + Compact Distribution Chart, inspired by Fragma rc26) */}
+            <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-5">
+                <div className="liquid-glass-subtle rounded-2xl p-4">
+                  <p className="text-xs font-medium text-ink-muted">Tài nguyên DB</p>
+                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink-primary">
+                    {resources.length}
+                  </p>
+                  <p className="mt-1 text-[11px] text-skyaccent-soft">9 định dạng hỗ trợ</p>
+                </div>
+
+                <div className="liquid-glass-subtle rounded-2xl p-4">
+                  <p className="text-xs font-medium text-ink-muted">Tài khoản DB</p>
+                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink-primary">
+                    {accounts.length}
+                  </p>
+                  <p className="mt-1 text-[11px] text-ink-secondary">Ẩn giá · @zzzbyu</p>
+                </div>
+
+                <div className="liquid-glass-subtle col-span-2 flex flex-col justify-between rounded-2xl p-4 sm:col-span-1">
+                  <p className="text-xs font-medium text-ink-muted">Thao tác nhanh</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void refreshAdminData()}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-[11px] font-medium text-ink-primary hover:border-skyaccent-soft/40 disabled:opacity-50"
+                    >
+                      <RefreshCw className={cn('h-3 w-3', busy && 'animate-spin')} aria-hidden="true" />
+                      <span>Tải lại</span>
+                    </button>
+                    {tablesReady && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleSeedDatabase()}
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-skyaccent-soft/40 bg-skyaccent/15 px-2.5 text-[11px] font-semibold text-skyaccent-soft hover:bg-skyaccent hover:text-[#09090b] disabled:opacity-50"
+                      >
+                        <UploadCloud className="h-3 w-3" aria-hidden="true" />
+                        <span>Nạp mẫu</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void refreshAdminData()}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3.5 text-xs font-medium text-ink-primary hover:border-skyaccent-soft/40 disabled:opacity-50"
-                >
-                  <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} aria-hidden="true" />
-                  <span>Làm mới</span>
-                </button>
-                {tablesReady && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void handleSeedDatabase()}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-skyaccent-soft/40 bg-skyaccent/15 px-3.5 text-xs font-semibold text-skyaccent-soft hover:bg-skyaccent hover:text-[#09090b] disabled:opacity-50"
-                  >
-                    <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Nạp dữ liệu mẫu lên DB</span>
-                  </button>
+
+              {/* Compact Bar Chart (Format or Category Distribution — pure CSS, 0 JS chart lib) */}
+              <div className="liquid-glass-subtle rounded-2xl p-4 lg:col-span-7">
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-skyaccent" aria-hidden="true" />
+                    <span className="text-xs font-semibold text-ink-primary">
+                      {tab === 'accounts'
+                        ? 'Phân bố tài khoản theo nhóm'
+                        : 'Phân bố tài nguyên theo định dạng'}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-ink-muted">
+                    {tab === 'accounts' ? `${accounts.length} mục` : `${resources.length} mục`}
+                  </span>
+                </div>
+
+                {tab === 'accounts' ? (
+                  <div className="grid grid-cols-5 items-end gap-2 pt-1">
+                    {accountCategoryStats.map((s) => (
+                      <button
+                        key={s.category}
+                        type="button"
+                        onClick={() =>
+                          setAccFilterCat((prev) => (prev === s.category ? 'all' : s.category))
+                        }
+                        className="group flex flex-col items-center gap-1.5 text-center"
+                      >
+                        <span className="font-mono text-[11px] tabular-nums text-ink-secondary">
+                          {s.count}
+                        </span>
+                        <div className="flex h-12 w-full items-end rounded-lg bg-white/[0.04] p-1">
+                          <span
+                            style={{ height: `${Math.max(s.count ? 18 : 6, s.pct)}%` }}
+                            className={cn(
+                              'w-full rounded-md transition-all duration-300',
+                              accFilterCat === s.category
+                                ? 'bg-skyaccent'
+                                : 'bg-skyaccent/45 group-hover:bg-skyaccent/75'
+                            )}
+                          />
+                        </div>
+                        <span className="truncate text-[10px] text-ink-secondary">{s.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-9 items-end gap-1.5 pt-1">
+                    {resourceFormatStats.map((s) => (
+                      <button
+                        key={s.format}
+                        type="button"
+                        onClick={() =>
+                          setResFilterFmt((prev) => (prev === s.format ? 'all' : s.format))
+                        }
+                        className="group flex flex-col items-center gap-1 text-center"
+                      >
+                        <span className="font-mono text-[10px] tabular-nums text-ink-secondary">
+                          {s.count}
+                        </span>
+                        <div className="flex h-12 w-full items-end rounded-md bg-white/[0.04] p-0.5">
+                          <span
+                            style={{ height: `${Math.max(s.count ? 18 : 6, s.pct)}%` }}
+                            className={cn(
+                              'w-full rounded-sm transition-all duration-300',
+                              resFilterFmt === s.format
+                                ? 'bg-skyaccent'
+                                : 'bg-skyaccent/45 group-hover:bg-skyaccent/75'
+                            )}
+                          />
+                        </div>
+                        <span className="font-mono text-[9px] text-ink-secondary">{s.label}</span>
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
             </div>
@@ -739,7 +969,7 @@ export function AdminDashboardClient({
             <div
               role="tablist"
               aria-label="Chọn khu vực quản trị"
-              className="liquid-glass-subtle no-scrollbar mb-8 inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
+              className="liquid-glass-subtle no-scrollbar mb-6 inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
             >
               <button
                 type="button"
@@ -806,9 +1036,23 @@ export function AdminDashboardClient({
                   onSubmit={(e) => void handleAddResource(e)}
                   className="liquid-glass space-y-5 rounded-[22px] p-5 sm:p-6 lg:col-span-7"
                 >
-                  <h2 className="text-lg font-semibold text-ink-primary">
-                    Thêm Skill AI / Tài liệu / Link / Phần mềm miễn phí
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-semibold text-ink-primary">
+                      {editingResId
+                        ? 'Chỉnh sửa tài nguyên'
+                        : 'Thêm Skill AI / Tài liệu / Link / Phần mềm'}
+                    </h2>
+                    {editingResId && (
+                      <button
+                        type="button"
+                        onClick={resetResourceForm}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs text-ink-secondary hover:text-ink-primary"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Hủy sửa</span>
+                      </button>
+                    )}
+                  </div>
 
                   <div className="space-y-2">
                     <span className="block text-xs font-medium text-ink-primary/90">Phân loại</span>
@@ -1005,7 +1249,7 @@ export function AdminDashboardClient({
                       ) : (
                         <Plus className="h-4 w-4" aria-hidden="true" />
                       )}
-                      <span>Lưu lên Supabase</span>
+                      <span>{editingResId ? 'Cập nhật lên Supabase' : 'Lưu lên Supabase'}</span>
                     </button>
 
                     <button
@@ -1028,7 +1272,7 @@ export function AdminDashboardClient({
                   </div>
                 </form>
 
-                {/* Preview + Saved DB List */}
+                {/* Preview + Filtered DB List */}
                 <div className="space-y-5 lg:col-span-5">
                   <div className="liquid-glass rounded-[22px] p-5 sm:p-6">
                     <p className="mb-3 font-mono text-xs font-semibold uppercase tracking-wider text-skyaccent-soft">
@@ -1051,9 +1295,9 @@ export function AdminDashboardClient({
                   </div>
 
                   <div className="liquid-glass rounded-[22px] p-5 sm:p-6">
-                    <div className="mb-4 flex items-center justify-between gap-2">
+                    <div className="mb-3 flex items-center justify-between gap-2">
                       <h3 className="text-sm font-semibold text-ink-primary">
-                        Đang lưu trong DB ({resources.length})
+                        Đang lưu trong DB ({filteredResources.length}/{resources.length})
                       </h3>
                       {resources.length > 0 && (
                         <button
@@ -1067,17 +1311,54 @@ export function AdminDashboardClient({
                       )}
                     </div>
 
-                    {resources.length === 0 ? (
-                      <p className="text-xs leading-relaxed text-ink-secondary">
-                        Bảng <code className="font-mono">free_resources</code> đang trống. Bạn có thể bấm{' '}
-                        <strong>&ldquo;Nạp dữ liệu mẫu lên DB&rdquo;</strong> hoặc thêm mục mới bên trái.
+                    {/* Advanced filter bar (Search + Format select) */}
+                    <div className="mb-3 flex gap-2">
+                      <div className="relative flex-1">
+                        <Search
+                          className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                          aria-hidden="true"
+                        />
+                        <input
+                          type="search"
+                          value={resSearch}
+                          onChange={(e) => setResSearch(e.target.value)}
+                          placeholder="Lọc nhanh..."
+                          aria-label="Lọc danh sách tài nguyên"
+                          className="min-h-[38px] w-full rounded-xl border border-white/15 bg-white/[0.04] pl-8 pr-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/65 focus:outline-none"
+                        />
+                      </div>
+                      <select
+                        value={resFilterFmt}
+                        onChange={(e) => setResFilterFmt(e.target.value as 'all' | ResourceFormat)}
+                        aria-label="Lọc theo định dạng"
+                        className="min-h-[38px] rounded-xl border border-white/15 bg-[#121216] px-2.5 font-mono text-xs text-ink-primary focus:border-skyaccent/65 focus:outline-none"
+                      >
+                        <option value="all">Mọi loại</option>
+                        {RESOURCE_FORMATS.map((fmt) => (
+                          <option key={fmt} value={fmt}>
+                            {RESOURCE_FORMAT_META[fmt].shortLabel}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {filteredResources.length === 0 ? (
+                      <p className="py-4 text-xs leading-relaxed text-ink-secondary">
+                        {resources.length === 0
+                          ? 'Bảng free_resources đang trống. Bấm "Nạp mẫu" hoặc thêm mục mới.'
+                          : 'Không có bản ghi khớp bộ lọc hiện tại.'}
                       </p>
                     ) : (
-                      <ul className="max-h-[360px] space-y-2.5 overflow-y-auto pr-1">
-                        {resources.map((item) => (
+                      <ul className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
+                        {filteredResources.map((item) => (
                           <li
                             key={item.id}
-                            className="flex items-center justify-between gap-3 rounded-xl border border-white/12 bg-white/[0.04] px-3.5 py-2.5"
+                            className={cn(
+                              'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5',
+                              editingResId === item.id
+                                ? 'border-skyaccent-soft/50 bg-skyaccent/10'
+                                : 'border-white/12 bg-white/[0.04]'
+                            )}
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
@@ -1090,15 +1371,26 @@ export function AdminDashboardClient({
                               </div>
                               <p className="truncate text-xs text-ink-secondary">{item.tag}</p>
                             </div>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void handleDeleteResource(item)}
-                              aria-label={`Xóa ${item.title}`}
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
-                            >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            </button>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => startEditResource(item)}
+                                aria-label={`Sửa ${item.title}`}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-white/10 hover:text-skyaccent-soft disabled:opacity-40"
+                              >
+                                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleDeleteResource(item)}
+                                aria-label={`Xóa ${item.title}`}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
                           </li>
                         ))}
                       </ul>
@@ -1115,9 +1407,23 @@ export function AdminDashboardClient({
                   onSubmit={(e) => void handleAddAccount(e)}
                   className="liquid-glass space-y-5 rounded-[22px] p-5 sm:p-6 lg:col-span-7"
                 >
-                  <h2 className="text-lg font-semibold text-ink-primary">
-                    Thêm sản phẩm tài khoản (không công khai giá)
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-semibold text-ink-primary">
+                      {editingAccId
+                        ? 'Chỉnh sửa sản phẩm tài khoản'
+                        : 'Thêm sản phẩm tài khoản (không công khai giá)'}
+                    </h2>
+                    {editingAccId && (
+                      <button
+                        type="button"
+                        onClick={resetAccountForm}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs text-ink-secondary hover:text-ink-primary"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Hủy sửa</span>
+                      </button>
+                    )}
+                  </div>
 
                   <div className="space-y-2">
                     <span className="block text-xs font-medium text-ink-primary/90">
@@ -1248,7 +1554,7 @@ export function AdminDashboardClient({
                     ) : (
                       <Plus className="h-4 w-4" aria-hidden="true" />
                     )}
-                    <span>Lưu lên Supabase</span>
+                    <span>{editingAccId ? 'Cập nhật lên Supabase' : 'Lưu lên Supabase'}</span>
                   </button>
                 </form>
 
@@ -1284,9 +1590,9 @@ export function AdminDashboardClient({
                   </div>
 
                   <div className="liquid-glass rounded-[22px] p-5 sm:p-6">
-                    <div className="mb-4 flex items-center justify-between gap-2">
+                    <div className="mb-3 flex items-center justify-between gap-2">
                       <h3 className="text-sm font-semibold text-ink-primary">
-                        Đang lưu trong DB ({accounts.length})
+                        Đang lưu trong DB ({filteredAccounts.length}/{accounts.length})
                       </h3>
                       {accounts.length > 0 && (
                         <button
@@ -1300,17 +1606,54 @@ export function AdminDashboardClient({
                       )}
                     </div>
 
-                    {accounts.length === 0 ? (
-                      <p className="text-xs leading-relaxed text-ink-secondary">
-                        Bảng <code className="font-mono">account_offers</code> đang trống. Hãy bấm{' '}
-                        <strong>&ldquo;Nạp dữ liệu mẫu lên DB&rdquo;</strong> hoặc thêm sản phẩm mới bên trái.
+                    {/* Advanced filter bar */}
+                    <div className="mb-3 flex gap-2">
+                      <div className="relative flex-1">
+                        <Search
+                          className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                          aria-hidden="true"
+                        />
+                        <input
+                          type="search"
+                          value={accSearch}
+                          onChange={(e) => setAccSearch(e.target.value)}
+                          placeholder="Tìm tài khoản..."
+                          aria-label="Lọc danh sách tài khoản"
+                          className="min-h-[38px] w-full rounded-xl border border-white/15 bg-white/[0.04] pl-8 pr-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/65 focus:outline-none"
+                        />
+                      </div>
+                      <select
+                        value={accFilterCat}
+                        onChange={(e) => setAccFilterCat(e.target.value as 'all' | AccountCategory)}
+                        aria-label="Lọc theo danh mục"
+                        className="min-h-[38px] rounded-xl border border-white/15 bg-[#121216] px-2.5 text-xs text-ink-primary focus:border-skyaccent/65 focus:outline-none"
+                      >
+                        <option value="all">Tất cả</option>
+                        <option value="ai">AI</option>
+                        <option value="design">Thiết kế</option>
+                        <option value="study">Học tập</option>
+                        <option value="media">Giải trí</option>
+                        <option value="custom">Khác</option>
+                      </select>
+                    </div>
+
+                    {filteredAccounts.length === 0 ? (
+                      <p className="py-4 text-xs leading-relaxed text-ink-secondary">
+                        {accounts.length === 0
+                          ? 'Bảng account_offers đang trống. Bấm "Nạp mẫu" hoặc thêm sản phẩm mới.'
+                          : 'Không có sản phẩm khớp bộ lọc hiện tại.'}
                       </p>
                     ) : (
-                      <ul className="max-h-[360px] space-y-2.5 overflow-y-auto pr-1">
-                        {accounts.map((item) => (
+                      <ul className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
+                        {filteredAccounts.map((item) => (
                           <li
                             key={item.id}
-                            className="flex items-center justify-between gap-3 rounded-xl border border-white/12 bg-white/[0.04] px-3.5 py-2.5"
+                            className={cn(
+                              'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5',
+                              editingAccId === item.id
+                                ? 'border-skyaccent-soft/50 bg-skyaccent/10'
+                                : 'border-white/12 bg-white/[0.04]'
+                            )}
                           >
                             <div className="flex min-w-0 items-center gap-3">
                               <Image
@@ -1329,15 +1672,26 @@ export function AdminDashboardClient({
                                 </p>
                               </div>
                             </div>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void handleDeleteAccount(item)}
-                              aria-label={`Xóa ${item.title}`}
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
-                            >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            </button>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => startEditAccount(item)}
+                                aria-label={`Sửa ${item.title}`}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-white/10 hover:text-skyaccent-soft disabled:opacity-40"
+                              >
+                                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleDeleteAccount(item)}
+                                aria-label={`Xóa ${item.title}`}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
                           </li>
                         ))}
                       </ul>
@@ -1353,10 +1707,10 @@ export function AdminDashboardClient({
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-semibold text-ink-primary">
-                      SQL Schema Supabase (đã bật bảo mật RLS)
+                      SQL Schema Supabase (chạy 1 lần duy nhất)
                     </h2>
                     <p className="text-xs text-ink-secondary">
-                      Mở Supabase Dashboard → SQL Editor → dán đoạn lệnh này rồi bấm Run.
+                      Dán vào Vercel Query (bỏ tick Read-only) hoặc Supabase SQL Editor rồi bấm Run.
                     </p>
                   </div>
                   <button

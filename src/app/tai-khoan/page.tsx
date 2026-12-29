@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { getAccountOffers } from '@/lib/catalog-repo';
-import { getZzzStreamStatus } from '@/lib/status-service';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { AccountStoreSection } from '@/components/sections/AccountStoreSection';
 
@@ -13,13 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default async function AccountsPage() {
-  const [offers, status] = await Promise.all([
-    getAccountOffers('all'),
-    getZzzStreamStatus().catch(() => null),
-  ]);
+  const offers = await getAccountOffers('all');
 
   return (
-    <SiteShell zzzOnline={status ? status.status === 'online' : null}>
+    <SiteShell>
       <AccountStoreSection offers={offers} isStandalonePage />
     </SiteShell>
   );
