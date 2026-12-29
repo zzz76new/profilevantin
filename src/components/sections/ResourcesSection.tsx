@@ -30,7 +30,7 @@ import {
 } from '@/data/catalog';
 import { LiquidCard } from '@/components/ui/LiquidCard';
 import { useSound } from '@/components/providers/SoundProvider';
-import { cn } from '@/lib/utils';
+import { cn, normalizeSearch } from '@/lib/utils';
 
 type KindTab = 'all' | ResourceKind;
 type FormatTab = 'all' | ResourceFormat;
@@ -66,15 +66,6 @@ function getFormatIcon(format: ResourceFormat) {
   }
 }
 
-function normalizeSearch(value: string): string {
-  return value
-    .replace(/[đĐ]/g, 'd')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
 interface ResourcesSectionProps {
   resources: FreeResource[];
   onSelectResource: (resource: FreeResource) => void;
@@ -92,27 +83,23 @@ export function ResourcesSection({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const { play } = useSound();
 
+  const matches = useMemo(() => {
+    const q = normalizeSearch(query);
+    return resources.filter((item) => {
+      if (kind !== 'all' && item.kind !== kind) return false;
+      return !q || normalizeSearch([item.title, item.summary, item.tag, item.format].join(' ')).includes(q);
+    });
+  }, [resources, kind, query]);
+
   const formatCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const fmt of RESOURCE_FORMATS) counts[fmt] = 0;
-    for (const r of resources) {
-      counts[r.format] = (counts[r.format] ?? 0) + 1;
+    for (const item of matches) {
+      counts[item.format] = (counts[item.format] ?? 0) + 1;
     }
     return counts;
-  }, [resources]);
+  }, [matches]);
 
-  const filtered = useMemo(() => {
-    let items = kind === 'all' ? resources : resources.filter((r) => r.kind === kind);
-    if (format !== 'all') {
-      items = items.filter((r) => r.format === format);
-    }
-    const q = normalizeSearch(query);
-    if (!q) return items;
-    return items.filter((r) => {
-      const text = normalizeSearch([r.title, r.summary, r.tag, r.format].join(' '));
-      return text.includes(q);
-    });
-  }, [resources, kind, format, query]);
+  const filtered = format === 'all' ? matches : matches.filter((item) => item.format === format);
 
   const handleQuickCopy = async (e: React.MouseEvent, item: FreeResource) => {
     e.stopPropagation();
@@ -138,22 +125,22 @@ export function ResourcesSection({
       )}
     >
       {/* Header + Kind tabs + Search */}
-      <div className="mb-6 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+      <div className="mb-6 flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
         <div className="space-y-2">
           <HeadingTag
             className="font-semibold tracking-[-0.025em] text-ink-primary"
             style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)', lineHeight: 1.12 }}
           >
-            Skill AI &amp; Tài liệu miễn phí
+            Skill AI &amp; <span className="whitespace-nowrap">Tài liệu miễn phí</span>
           </HeadingTag>
           <p className="text-sm text-ink-secondary sm:text-base">
-            Hỗ trợ đầy đủ định dạng: Link, Skill, PDF, Word, PPT, TXT, APK, EXE và ZIP.
+            Tìm theo tên hoặc lọc theo định dạng để xem và tải file.
           </p>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center xl:shrink-0">
           <div
-            role="tablist"
+            role="group"
             aria-label="Lọc theo nhóm tài nguyên"
             className="liquid-glass-subtle no-scrollbar inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
           >
@@ -163,14 +150,13 @@ export function ResourcesSection({
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
+                  aria-pressed={active}
                   onClick={() => {
                     setKind(tab.id);
                     play('switch');
                   }}
                   className={cn(
-                    'relative min-h-[40px] shrink-0 rounded-full px-3.5 text-xs font-medium transition-colors sm:px-4 sm:text-[13px]',
+                    'relative min-h-[44px] md:min-h-[40px] shrink-0 rounded-full px-3.5 text-xs font-medium transition-colors sm:px-4 sm:text-[13px]',
                     active ? 'text-ink-primary' : 'text-ink-secondary hover:text-ink-primary'
                   )}
                 >
@@ -197,9 +183,9 @@ export function ResourcesSection({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm skill, PDF, APK..."
+              placeholder="Tìm tài liệu…"
               aria-label="Tìm skill AI hoặc tài liệu"
-              className="min-h-[44px] w-full rounded-full border border-white/15 bg-white/[0.04] pl-10 pr-9 text-base text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/65 focus:bg-white/[0.06] focus:outline-none sm:text-sm"
+              className="min-h-[44px] w-full rounded-full border border-white/15 bg-white/[0.04] pl-10 pr-12 text-base text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/65 focus:bg-white/[0.06] focus:outline-none sm:text-sm"
             />
             {query && (
               <button
@@ -217,27 +203,26 @@ export function ResourcesSection({
 
       {/* Format Filter Ribbon (all popular formats) */}
       <div
-        role="tablist"
+        role="group"
         aria-label="Lọc theo định dạng tệp"
         className="no-scrollbar mb-7 flex items-center gap-2 overflow-x-auto pb-1"
       >
         <button
           type="button"
-          role="tab"
-          aria-selected={format === 'all'}
+          aria-pressed={format === 'all'}
           onClick={() => {
             setFormat('all');
             play('filter');
           }}
           className={cn(
-            'inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors',
+            'inline-flex min-h-[44px] md:min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors',
             format === 'all'
               ? 'border-skyaccent-soft/45 bg-skyaccent/15 text-skyaccent-soft'
               : 'border-white/15 bg-white/[0.04] text-ink-secondary hover:border-white/25 hover:text-ink-primary'
           )}
         >
           <span>Mọi định dạng</span>
-          <span className="font-mono text-[11px] opacity-80">{resources.length}</span>
+          <span className="font-mono text-[11px] opacity-80">{matches.length}</span>
         </button>
 
         {RESOURCE_FORMATS.map((fmt) => {
@@ -248,14 +233,13 @@ export function ResourcesSection({
             <button
               key={fmt}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => {
                 setFormat(fmt);
                 play('filter');
               }}
               className={cn(
-                'inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-mono text-xs font-medium transition-colors',
+                'inline-flex min-h-[44px] md:min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-mono text-xs font-medium transition-colors',
                 active
                   ? 'border-skyaccent-soft/45 bg-skyaccent/15 text-skyaccent-soft'
                   : 'border-white/15 bg-white/[0.04] text-ink-secondary hover:border-white/25 hover:text-ink-primary'
@@ -269,6 +253,7 @@ export function ResourcesSection({
       </div>
 
       {/* Resource cards */}
+      <p className="sr-only" role="status">{filtered.length} kết quả</p>
       {filtered.length === 0 ? (
         <div className="liquid-glass-subtle rounded-[22px] p-10 text-center">
           <p className="text-sm text-ink-secondary">
@@ -284,7 +269,7 @@ export function ResourcesSection({
                 setQuery('');
                 play('click');
               }}
-              className="inline-flex min-h-[42px] items-center rounded-full border border-white/15 bg-white/[0.05] px-4 text-xs font-medium text-ink-primary hover:border-skyaccent-soft/40"
+              className="inline-flex min-h-[44px] md:min-h-[42px] items-center rounded-full border border-white/15 bg-white/[0.05] px-4 text-xs font-medium text-ink-primary hover:border-skyaccent-soft/40"
             >
               Xem tất cả
             </button>
@@ -292,7 +277,7 @@ export function ResourcesSection({
               href={TELEGRAM_STORE_CONTACT.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[42px] items-center rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-4 text-xs font-semibold text-skyaccent-soft hover:bg-skyaccent hover:text-[#09090b]"
+              className="inline-flex min-h-[44px] md:min-h-[42px] items-center rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-4 text-xs font-semibold text-skyaccent-soft hover:bg-skyaccent hover:text-[#09090b]"
             >
               Gửi yêu cầu tài liệu qua {TELEGRAM_STORE_CONTACT.handle}
             </a>
@@ -308,11 +293,6 @@ export function ResourcesSection({
             return (
               <div key={item.id}>
                 <LiquidCard
-                  onClick={() => {
-                    play('open');
-                    onSelectResource(item);
-                  }}
-                  ariaLabel={`Xem chi tiết ${item.title}`}
                   className="h-full p-5 sm:p-6"
                 >
                   <div className="flex h-full flex-col gap-4">
@@ -322,7 +302,7 @@ export function ResourcesSection({
                           <FormatIcon className="h-3.5 w-3.5" aria-hidden="true" />
                           {meta.shortLabel}
                         </span>
-                        <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-ink-secondary">
+                        <span className="text-xs font-medium text-ink-secondary">
                           {item.tag}
                         </span>
                         {item.fileSize && (
@@ -339,18 +319,26 @@ export function ResourcesSection({
                     </div>
 
                     <div className="space-y-1.5">
-                      <h2 className="text-lg font-semibold tracking-tight text-ink-primary">
+                      <h2 className="text-xl font-semibold tracking-[-0.025em] text-ink-primary">
                         {item.title}
                       </h2>
                       <p className="text-sm leading-relaxed text-ink-secondary">{item.summary}</p>
                     </div>
 
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3.5">
-                      <span className="text-xs font-semibold text-skyaccent-soft">
+                      <button
+                        type="button"
+                        className="resource-open text-sm font-semibold text-skyaccent-soft"
+                        onClick={() => {
+                          play('open');
+                          onSelectResource(item);
+                        }}
+                        aria-label={`Xem chi tiết ${item.title}`}
+                      >
                         Xem chi tiết
-                      </span>
+                      </button>
 
-                      <div className="flex items-center gap-2">
+                      <div className="relative z-10 flex items-center gap-2">
                         {item.downloadUrl ? (
                           <a
                             href={item.downloadUrl}
@@ -360,7 +348,7 @@ export function ResourcesSection({
                               e.stopPropagation();
                               play('click');
                             }}
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3.5 text-xs font-semibold text-skyaccent-soft transition-colors hover:bg-skyaccent hover:text-[#09090b]"
+                            className="inline-flex min-h-[44px] md:min-h-[38px] items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3.5 text-xs font-semibold text-skyaccent-soft transition-colors hover:bg-skyaccent hover:text-[#09090b]"
                           >
                             <Download className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Tải về</span>
@@ -374,7 +362,7 @@ export function ResourcesSection({
                               e.stopPropagation();
                               play('click');
                             }}
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3.5 text-xs font-semibold text-skyaccent-soft transition-colors hover:bg-skyaccent hover:text-[#09090b]"
+                            className="inline-flex min-h-[44px] md:min-h-[38px] items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3.5 text-xs font-semibold text-skyaccent-soft transition-colors hover:bg-skyaccent hover:text-[#09090b]"
                           >
                             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Mở link</span>
@@ -383,7 +371,7 @@ export function ResourcesSection({
                           <button
                             type="button"
                             onClick={(e) => void handleQuickCopy(e, item)}
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3.5 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40"
+                            className="inline-flex min-h-[44px] md:min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3.5 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40"
                             aria-label={`Sao chép nhanh ${item.title}`}
                           >
                             {isCopied ? (

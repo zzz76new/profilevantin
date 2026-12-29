@@ -272,16 +272,15 @@ function ZzzStreamCard({
           </div>
 
           {/* Accessible controls */}
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Chọn khung ảnh ZzzStream">
+          <div className="flex items-center justify-between gap-1 px-2 py-2.5 sm:gap-3 sm:px-3.5">
+            <div className="flex items-center gap-0 sm:gap-1.5" role="group" aria-label="Chọn khung ảnh ZzzStream">
               {ZZZ_SLIDES.map((slide, idx) => {
                 const selected = idx === activeSlide;
                 return (
                   <button
                     key={slide.title}
                     type="button"
-                    role="tab"
-                    aria-selected={selected}
+                    aria-pressed={selected}
                     aria-label={`Khung ${idx + 1}: ${slide.title}`}
                     onMouseEnter={() => {
                       setActiveSlide(idx);
@@ -314,7 +313,7 @@ function ZzzStreamCard({
                 play('switch');
               }}
               aria-label={paused ? 'Tiếp tục tự chuyển ảnh' : 'Tạm dừng tự chuyển ảnh'}
-              className="flex h-8 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-white/25 hover:text-ink-primary"
+              className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 px-2 sm:px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-white/25 hover:text-ink-primary"
             >
               {paused ? (
                 <>
@@ -348,7 +347,7 @@ function ZzzStreamCard({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => play('click')}
-            className="inline-flex min-h-[42px] items-center gap-1.5 text-sm font-semibold text-skyaccent-soft transition-colors hover:text-ink-primary"
+            className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 text-sm font-semibold text-skyaccent-soft transition-colors hover:text-ink-primary"
           >
             <span>zzzstream.vercel.app</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -478,7 +477,7 @@ function TikTokFanCard({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => play('click')}
-            className="inline-flex min-h-[42px] items-center gap-1.5 text-sm font-semibold text-ink-primary transition-colors hover:text-skyaccent-soft"
+            className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 text-sm font-semibold text-ink-primary transition-colors hover:text-skyaccent-soft"
           >
             <span>Xem kênh @777666zzzst</span>
             <ChevronRight className="h-4 w-4 text-skyaccent" aria-hidden="true" />
@@ -611,7 +610,7 @@ export function EcosystemSection({
 
         {/* Filter tabs */}
         <div
-          role="tablist"
+          role="group"
           aria-label="Lọc dự án"
           className="liquid-glass-subtle no-scrollbar inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
         >
@@ -621,15 +620,14 @@ export function EcosystemSection({
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => {
                   if (active) return;
                   setFilter(tab.id);
                   play('filter');
                 }}
                 className={cn(
-                  'relative min-h-[40px] shrink-0 rounded-full px-4 text-xs font-medium transition-colors sm:text-[13px]',
+                  'relative min-h-[44px] md:min-h-[40px] shrink-0 rounded-full px-4 text-xs font-medium transition-colors sm:text-[13px]',
                   active ? 'text-ink-primary' : 'text-ink-secondary hover:text-ink-primary'
                 )}
               >

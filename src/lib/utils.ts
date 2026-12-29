@@ -17,3 +17,12 @@ export function formatRelativeTime(iso: string): string {
     return 'gần đây';
   }
 }
+
+export function normalizeSearch(value: string): string {
+  return value
+    .replace(/[đĐ]/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}

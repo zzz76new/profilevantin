@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { ArrowLeft, BookOpen, Search, ShoppingBag } from 'lucide-react';
 import { useNavigationChrome } from '@/components/providers/NavigationChromeProvider';
 import { useSound } from '@/components/providers/SoundProvider';
@@ -13,27 +14,37 @@ import { useSound } from '@/components/providers/SoundProvider';
  */
 export function VoidWakeNotFound() {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const reduced = useReducedMotion();
+  const rings = useRef<HTMLDivElement>(null);
   const { openCommand } = useNavigationChrome();
   const { play } = useSound();
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse' || !hostRef.current) return;
+    if (reduced || e.pointerType !== 'mouse' || !hostRef.current || !rings.current) return;
     const rect = hostRef.current.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
     const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-    setOffset({ x: nx * 14, y: ny * 14 });
+    rings.current.style.setProperty('--wake-x', nx * 14 + 'px');
+    rings.current.style.setProperty('--wake-y', ny * 14 + 'px');
   };
+
+  const parallax = (depth: number) =>
+    reduced ? 'none' :
+      `translate3d(calc(var(--wake-x, 0px) * ${depth}), calc(var(--wake-y, 0px) * ${depth}), 0)`;
 
   return (
     <main
       ref={hostRef}
       onPointerMove={handlePointerMove}
-      onPointerLeave={() => setOffset({ x: 0, y: 0 })}
+      onPointerLeave={() => {
+        rings.current?.style.removeProperty('--wake-x');
+        rings.current?.style.removeProperty('--wake-y');
+      }}
       className="relative flex min-h-[90svh] w-full items-center justify-center overflow-hidden px-5 pb-28 pt-28 sm:px-8 md:pb-16"
     >
       {/* Concentric Void Wake rings — pure CSS transform + opacity */}
       <div
+        ref={rings}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
       >
@@ -46,7 +57,7 @@ export function VoidWakeNotFound() {
               style={{
                 width: size,
                 height: size,
-                transform: `translate3d(${(offset.x * depth).toFixed(1)}px, ${(offset.y * depth).toFixed(1)}px, 0)`,
+                transform: parallax(depth),
                 animationDelay: `${ring * 0.45}s`,
               }}
               className="void-wake-pulse absolute rounded-full border border-skyaccent-soft/[0.14] transition-transform duration-300 ease-optical"
@@ -55,7 +66,7 @@ export function VoidWakeNotFound() {
         })}
         <span
           style={{
-            transform: `translate3d(${(offset.x * 0.6).toFixed(1)}px, ${(offset.y * 0.6).toFixed(1)}px, 0)`,
+            transform: parallax(0.6),
           }}
           className="h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(125,211,252,0.11)_0%,transparent_72%)] transition-transform duration-300 ease-optical"
         />
@@ -109,7 +120,7 @@ export function VoidWakeNotFound() {
           <Link
             href="/tai-khoan"
             onClick={() => play('navigate')}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary"
+            className="inline-flex min-h-[44px] md:min-h-[38px] items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary"
           >
             <ShoppingBag className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
             <span>Các loại tài khoản</span>
@@ -117,7 +128,7 @@ export function VoidWakeNotFound() {
           <Link
             href="/tai-nguyen"
             onClick={() => play('navigate')}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary"
+            className="inline-flex min-h-[44px] md:min-h-[38px] items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary"
           >
             <BookOpen className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
             <span>Skill AI &amp; Tài liệu</span>

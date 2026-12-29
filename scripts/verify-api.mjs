@@ -30,6 +30,15 @@ async function run() {
   check('Has X-Frame-Options DENY', homeRes.headers.get('x-frame-options') === 'DENY');
   check('Has X-Request-Id', Boolean(homeRes.headers.get('x-request-id')));
 
+  const missing = await fetch(BASE + '/kiem-tra/trang-khong-ton-tai');
+  const missingHtml = await missing.text();
+  const nonce = missing.headers.get('content-security-policy')?.match(/'nonce-([^']+)'/)?.[1];
+  check('Unknown page returns HTTP 404', missing.status === 404, String(missing.status));
+  if (nonce || homeRes.headers.get('content-security-policy')?.includes("'nonce-")) {
+    check('404 scripts use the response CSP nonce',
+      Boolean(nonce) && missingHtml.includes('nonce="' + nonce + '"'));
+  }
+
   // 2. /api/health
   const healthRes = await fetch(`${BASE}/api/health`);
   const healthJson = await healthRes.json();
@@ -151,6 +160,17 @@ async function run() {
       typeof adminSessJson.data?.authConfigured === 'boolean' &&
       typeof adminSessJson.data?.supabase?.supabaseConfigured === 'boolean'
   );
+  for (const origin of [BASE, 'https://example.invalid']) {
+    const upload = await fetch(BASE + '/api/admin/upload', {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const expected = origin === BASE ? [401, 503] : [403];
+    check('Upload signing blocked for ' + (origin === BASE ? 'guest' : 'foreign origin'),
+      expected.includes(upload.status), String(upload.status));
+  }
+
   const adminResBlocked = await fetch(`${BASE}/api/admin/resources`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Origin: BASE },

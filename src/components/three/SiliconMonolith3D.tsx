@@ -198,19 +198,30 @@ export function SiliconMonolith3D() {
       pitch = still ? 0 : pitch + (y - pitch) * follow;
       const target = Number(open.current);
       lift = still ? target : lift + (target - lift) * (1 - Math.exp(-7 * dt));
-      const idle = still ? 0 : Math.sin(time * 0.62);
-      chip.root.rotation.set(-0.72 + pitch * 0.23 + idle * 0.045 - lift * 0.18,
-        0.1 + yaw * 0.38 + idle * 0.09, -0.52 + yaw * 0.085 + lift * 0.18, 'YXZ');
-      chip.root.position.y = (still ? 0 : Math.sin(time * 1.08) * 0.052) - 0.25 * lift;
+      // A grazing highlight follows the pointer until the layers settle.
+      key.position.set(-3 + yaw * 2.8, 4 - pitch * 2, 5);
+      rim.intensity = 2.4 + lift * 0.9;
+      chip.root.rotation.set(-0.72 + pitch * 0.23 - lift * 0.18,
+        0.1 + yaw * 0.38, -0.52 + yaw * 0.085 + lift * 0.18, 'YXZ');
+      chip.root.position.y = -0.25 * lift;
       chip.update(time, lift);
       renderer.render(scene, camera);
-      if (!still) frame = requestAnimationFrame(draw);
+      const delta = Math.max(Math.abs(yaw - x), Math.abs(pitch - y), Math.abs(lift - target));
+      if (!still && delta > 0.001) schedule();
+      else last = 0;
+    }
+
+    function schedule() {
+      if (!frame && visible && !document.hidden && !scrolling) {
+        frame = requestAnimationFrame(draw);
+      }
     }
 
     function refresh() {
       cancelAnimationFrame(frame);
       last = 0;
-      frame = visible && !document.hidden && !scrolling ? requestAnimationFrame(draw) : 0;
+      frame = 0;
+      schedule();
     }
     const onScroll = () => {
       scrolling = true;
@@ -243,11 +254,15 @@ export function SiliconMonolith3D() {
     resize.observe(container);
     observer.observe(container);
     const move = (event: PointerEvent) => {
-      if (reduce.matches || (event.pointerType === 'touch' && !event.buttons)) return;
+      if (scrolling || reduce.matches || event.pointerType === 'touch') return;
       x = THREE.MathUtils.clamp(event.offsetX / canvas.clientWidth * 2 - 1, -1, 1);
       y = THREE.MathUtils.clamp(event.offsetY / canvas.clientHeight * 2 - 1, -1, 1);
+      schedule();
     };
-    const reset = () => { x = y = 0; };
+    const reset = () => {
+      x = y = 0;
+      if (!reduce.matches) schedule();
+    };
     const lost = () => setFallback(true);
     canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerleave', reset);

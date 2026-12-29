@@ -91,16 +91,14 @@ export function NavigationChromeProvider({ children }: { children: React.ReactNo
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setCommandOpen((prev) => {
-          const next = !prev;
-          play(next ? 'glass' : 'close');
-          return next;
-        });
+        if (e.repeat || (!commandOpen && document.querySelector('dialog:modal'))) return;
+        play(commandOpen ? 'close' : 'glass');
+        setCommandOpen(!commandOpen);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [play, isAdminRoute]);
+  }, [play, isAdminRoute, commandOpen]);
 
   const value = useMemo(
     () => ({ openCommand, registerPageChrome, resetPageChrome }),

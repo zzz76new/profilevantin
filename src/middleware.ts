@@ -2,11 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 function buildCsp(req: NextRequest, nonce: string): string {
   const isDev = process.env.NODE_ENV !== 'production';
-  const host = req.headers.get('host') ?? '';
-  const isLocalHost =
-    host.startsWith('localhost') ||
-    host.startsWith('127.0.0.1') ||
-    host.startsWith('[::1]');
+  const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(req.nextUrl.hostname);
   const proto = req.headers.get('x-forwarded-proto') ?? req.nextUrl.protocol.replace(':', '');
   const shouldUpgradeInsecure = !isDev && !isLocalHost && proto === 'https';
 
@@ -24,7 +20,7 @@ function buildCsp(req: NextRequest, nonce: string): string {
     "connect-src 'self' https://*.supabase.co",
     "worker-src 'self' blob:",
     "object-src 'none'",
-    "base-uri 'self'",
+    "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
   ];
@@ -59,7 +55,7 @@ export function middleware(req: NextRequest) {
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set(
     'Permissions-Policy',
-    'camera=(), microphone=(), geolocation=(), interest-cohort=()'
+    'camera=(), microphone=(), geolocation=()'
   );
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   response.headers.set(

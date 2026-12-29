@@ -119,15 +119,18 @@ export function AdaptiveNavbar({
   }, [measureDesktopPill]);
 
   useEffect(() => {
-    const onResize = () => measureDesktopPill();
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
+    const list = desktopListRef.current;
+    if (!list) return;
+    const observer = new ResizeObserver(measureDesktopPill);
+    observer.observe(list);
+    return () => observer.disconnect();
   }, [measureDesktopPill]);
 
   const handleNavClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     item: (typeof NAV_ITEMS)[number]
   ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     play('navigate');
 
     if (item.id === 'home' && pathname === '/') {
@@ -214,7 +217,7 @@ export function AdaptiveNavbar({
                 transform: `translate3d(${pillRect.left}px, 0, 0)`,
                 opacity: pillRect.ready ? 1 : 0,
               }}
-              className="pointer-events-none absolute inset-y-0 left-0 rounded-full border border-skyaccent-soft/35 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(186,230,253,0.22)] transition-[transform,width,opacity] duration-300 ease-optical"
+              className="pointer-events-none absolute inset-y-0 left-0 rounded-full border border-skyaccent-soft/35 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(186,230,253,0.22)] transition-[transform,width,opacity] duration-200 ease-optical"
             />
 
             {NAV_ITEMS.map((item) => {
@@ -386,7 +389,7 @@ export function AdaptiveNavbar({
               style={{
                 transform: `translate3d(${activeIndex * 100}%, 0, 0)`,
               }}
-              className="pointer-events-none absolute inset-y-0 left-0 w-1/4 rounded-xl border border-skyaccent-soft/35 bg-white/[0.11] shadow-[inset_0_1px_0_rgba(186,230,253,0.22)] transition-transform duration-300 ease-optical"
+              className="pointer-events-none absolute inset-y-0 left-0 w-1/4 rounded-xl border border-skyaccent-soft/35 bg-white/[0.11] shadow-[inset_0_1px_0_rgba(186,230,253,0.22)] transition-transform duration-200 ease-optical"
             />
 
             {NAV_ITEMS.map((item) => {

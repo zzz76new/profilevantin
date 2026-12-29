@@ -50,7 +50,7 @@ export function HeroSection({
   const reduced = useReducedMotion();
   const { play } = useSound();
 
-  // GSAP SplitText masked reveal + ScrambleText once when intro finishes
+  // GSAP SplitText reveal + ScrambleText once when intro finishes
   useEffect(() => {
     if (!introDone || hasAnimatedRef.current || !sectionRef.current || !headingRef.current) return;
     hasAnimatedRef.current = true;
@@ -61,25 +61,23 @@ export function HeroSection({
 
     const ctx = gsap.context(() => {
       splitInstance = SplitText.create(headingRef.current!, {
-        type: 'lines, words',
-        mask: 'lines',
-        autoSplit: true,
+        type: 'words',
         onSplit(self) {
           return gsap.from(self.words, {
-            yPercent: 108,
+            yPercent: 28,
             opacity: 0,
-            duration: 0.72,
-            stagger: 0.045,
+            duration: 0.52,
+            stagger: 0.028,
             ease: 'appleOut',
           });
         },
       });
 
       gsap.from('.hero-stagger', {
-        y: 16,
+        y: 10,
         opacity: 0,
-        duration: 0.54,
-        stagger: 0.048,
+        duration: 0.42,
+        stagger: 0.042,
         ease: 'appleOut',
         delay: 0.06,
       });
@@ -127,6 +125,9 @@ export function HeroSection({
     btn.addEventListener('mousemove', onMove);
     btn.addEventListener('mouseleave', onLeave);
     return () => {
+      xTo.tween.kill();
+      yTo.tween.kill();
+      gsap.set(btn, { clearProps: 'transform' });
       btn.removeEventListener('mousemove', onMove);
       btn.removeEventListener('mouseleave', onLeave);
     };
@@ -151,7 +152,7 @@ export function HeroSection({
         {/* Left column: identity, chibi admin avatar morph, headline & CTAs */}
         <div className="order-1 flex flex-col items-start lg:col-span-7">
           {/* Status pill + Minimal Lunar New Year 2027 greeting */}
-          <div className="hero-stagger mb-7 flex flex-wrap items-center gap-2.5">
+          <div className="hero-stagger mb-4 flex flex-wrap items-center gap-x-5 gap-y-0">
             <button
               type="button"
               onClick={() => {
@@ -159,7 +160,7 @@ export function HeroSection({
                 onJumpToEcosystem();
               }}
               onMouseEnter={() => play('hover')}
-              className="liquid-glass-subtle inline-flex min-h-[38px] items-center gap-2.5 rounded-full border border-white/15 px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40"
+              className="inline-flex min-h-[44px] items-center gap-2.5 rounded-lg hover:text-skyaccent-soft text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40"
             >
               <span
                 className={cn(
@@ -175,7 +176,7 @@ export function HeroSection({
               <span className="font-mono text-xs tabular-nums">{statusText}</span>
             </button>
 
-            <span className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[#f3ca7a]/25 bg-[#f3ca7a]/[0.06] px-3.5 text-xs font-medium text-ink-primary">
+            <span className="inline-flex min-h-7 items-center gap-2 text-xs font-medium text-ink-primary">
               <span className="h-1.5 w-1.5 rounded-full bg-[#F4C752]" aria-hidden="true" />
               <span className="text-[#F3CA7A]">Tết 2027</span>
               <span className="text-white/30" aria-hidden="true">·</span>
@@ -208,7 +209,7 @@ export function HeroSection({
                 {/* Primary chibi face */}
                 <span
                   className={cn(
-                    'absolute inset-0 transition-all duration-500 ease-optical',
+                    'absolute inset-0 transition-[transform,opacity] duration-300 ease-optical',
                     avatarHover ? 'scale-[1.06] opacity-0' : 'scale-100 opacity-100'
                   )}
                 >
@@ -218,7 +219,7 @@ export function HeroSection({
                     sizes="84px"
                     priority
                     fallback={
-                      <div className="flex h-full w-full items-center justify-center bg-surface-2 text-lg font-semibold tracking-tight text-ink-primary">
+                      <div className="flex h-full w-full items-center justify-center bg-surface-2 text-xl font-semibold tracking-tight text-ink-primary sm:text-2xl">
                         VT
                       </div>
                     }
@@ -227,7 +228,7 @@ export function HeroSection({
                 {/* Alternate chibi face */}
                 <span
                   className={cn(
-                    'absolute inset-0 transition-all duration-500 ease-optical',
+                    'absolute inset-0 transition-[transform,opacity] duration-300 ease-optical',
                     avatarHover ? 'scale-100 opacity-100' : 'scale-[1.06] opacity-0'
                   )}
                 >
@@ -248,10 +249,10 @@ export function HeroSection({
 
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-lg font-semibold tracking-tight text-ink-primary">
+                <p className="text-xl font-semibold tracking-tight text-ink-primary sm:text-2xl">
                   {OWNER_PROFILE.fullName}
                 </p>
-                <span className="rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-2.5 py-0.5 text-xs font-medium text-skyaccent-soft">
+                <span className="border-l border-white/20 pl-2 text-xs font-medium text-ink-muted">
                   Admin
                 </span>
               </div>
@@ -267,18 +268,17 @@ export function HeroSection({
           {/* Primary Display Headline */}
           <h1
             ref={headingRef}
-            className="max-w-2xl text-balance font-semibold tracking-[-0.03em] text-ink-primary"
-            style={{ fontSize: 'clamp(2.25rem, 5.2vw, 4.1rem)', lineHeight: 1.08 }}
+            className="hero-title font-semibold text-ink-primary"
           >
-            Học vi mạch, làm sản phẩm web.
+            Học vi mạch,<br />làm sản phẩm web.
           </h1>
 
-          <p className="hero-stagger mt-4 max-w-[58ch] text-base leading-relaxed text-ink-secondary sm:text-[17px]">
+          <p className="hero-stagger mt-5 max-w-[46ch] text-pretty text-base leading-relaxed text-ink-secondary sm:text-[17px]">
             {OWNER_PROFILE.summary}
           </p>
 
           {/* Primary CTAs */}
-          <div className="hero-stagger mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+          <div className="hero-stagger mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
             <a
               ref={primaryBtnRef}
               href={OWNER_PROFILE.links.zzzstream}

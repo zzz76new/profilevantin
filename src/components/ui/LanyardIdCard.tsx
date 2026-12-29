@@ -38,6 +38,7 @@ export function LanyardIdCard() {
   useEffect(() => {
     const p = physicsRef.current;
 
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const applyTransform = () => {
       const wrap = cardWrapRef.current;
       if (wrap) {
@@ -58,6 +59,13 @@ export function LanyardIdCard() {
 
     const tick = () => {
       p.rafId = 0;
+      if (reduced.matches) {
+        p.x = p.targetX;
+        p.y = p.targetY;
+        p.vx = p.vy = 0;
+        applyTransform();
+        return;
+      }
       const stiffness = p.active ? 0.34 : 0.15;
       const damping = p.active ? 0.62 : 0.78;
 
@@ -71,17 +79,16 @@ export function LanyardIdCard() {
       applyTransform();
 
       const stillMoving =
-        p.active ||
-        Math.abs(p.x) > 0.15 ||
-        Math.abs(p.y) > 0.15 ||
+        Math.abs(p.targetX - p.x) > 0.15 ||
+        Math.abs(p.targetY - p.y) > 0.15 ||
         Math.abs(p.vx) > 0.15 ||
         Math.abs(p.vy) > 0.15;
 
       if (stillMoving) {
         p.rafId = window.requestAnimationFrame(tick);
       } else {
-        p.x = 0;
-        p.y = 0;
+        p.x = p.targetX;
+        p.y = p.targetY;
         p.vx = 0;
         p.vy = 0;
         applyTransform();
@@ -97,7 +104,8 @@ export function LanyardIdCard() {
     applyTransform();
 
     return () => {
-      if (p.rafId) window.cancelAnimationFrame(p.rafId);
+      window.cancelAnimationFrame(p.rafId);
+      p.rafId = 0;
     };
   }, []);
 
@@ -303,7 +311,7 @@ export function LanyardIdCard() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => play('click')}
-                    className="flex min-h-[40px] items-center justify-between rounded-xl border border-white/12 bg-white/[0.04] px-3 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:text-skyaccent-soft sm:text-sm"
+                    className="flex min-h-[44px] md:min-h-[40px] items-center justify-between rounded-xl border border-white/12 bg-white/[0.04] px-3 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:text-skyaccent-soft sm:text-sm"
                   >
                     <span className="truncate">{link.label}</span>
                     <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />

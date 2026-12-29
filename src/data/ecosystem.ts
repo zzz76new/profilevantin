@@ -44,7 +44,7 @@ export const OWNER_PROFILE = {
   shortName: 'Tín',
   roleHeadline: 'Vi mạch · Điện tử · Web',
   summary:
-    'Sinh viên đam mê phần cứng, làm web cá nhân, nội dung ngắn và chia sẻ công cụ học tập.',
+    'Mình là Tín. Ngoài giờ học, mình làm ZzzStream, kể chuyện trên TikTok và chia sẻ những công cụ mình dùng để học.',
   location: 'Việt Nam',
   major: 'Vi mạch & Điện tử',
   links: {

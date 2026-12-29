@@ -172,7 +172,7 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
               void unlockAndEnable();
               finishIntro();
             }}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-white/15 bg-[#151519] px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 active:scale-[0.98]"
+            className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-2 rounded-full border border-white/15 bg-[#151519] px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 active:scale-[0.98]"
           >
             <Volume2 className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
             Bật âm
@@ -183,7 +183,7 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
               play('close');
               finishIntro();
             }}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-[#111115] px-4 text-xs font-medium text-ink-secondary transition-colors hover:border-white/30 hover:text-ink-primary active:scale-[0.98]"
+            className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-[#111115] px-4 text-xs font-medium text-ink-secondary transition-colors hover:border-white/30 hover:text-ink-primary active:scale-[0.98]"
           >
             Bỏ qua
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

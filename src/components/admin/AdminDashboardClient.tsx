@@ -41,7 +41,7 @@ import {
 } from '@/data/catalog';
 import type { CatalogHealth } from '@/lib/catalog-repo';
 import { useSound } from '@/components/providers/SoundProvider';
-import { cn } from '@/lib/utils';
+import { cn, normalizeSearch } from '@/lib/utils';
 
 type AdminTab = 'resources' | 'accounts' | 'schema';
 
@@ -68,15 +68,6 @@ function slugify(value: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
-}
-
-function normalizeSearch(value: string): string {
-  return value
-    .replace(/[đĐ]/g, 'd')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
 }
 
 const SUPABASE_SCHEMA_SQL = `DO $$
@@ -765,8 +756,8 @@ export function AdminDashboardClient({
           </span>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-semibold tracking-tight text-ink-primary sm:text-2xl">
-                Trang Quản Trị
+              <h1 className="text-xl font-semibold tracking-[-0.035em] text-ink-primary sm:text-2xl">
+                Quản trị nội dung
               </h1>
               <span
                 className={cn(
@@ -786,9 +777,10 @@ export function AdminDashboardClient({
               </span>
             </div>
             <p className="text-xs text-ink-secondary sm:text-sm">
-              {tablesReady
-                ? `DB hiện có: ${resources.length} tài nguyên · ${accounts.length} loại tài khoản`
-                : 'Cần chạy SQL ở tab "SQL Database" để khởi tạo 2 bảng Supabase'}
+              {tablesReady && authenticated && (
+                <>{resources.length} tài nguyên · {accounts.length} loại tài khoản</>
+              )}
+              {health.supabaseConfigured && !tablesReady && 'Chạy SQL khởi tạo để tạo hai bảng dữ liệu.'}
             </p>
           </div>
         </div>
@@ -796,30 +788,30 @@ export function AdminDashboardClient({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/"
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40"
+            className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Trang chủ</span>
           </Link>
           <Link
             href="/tai-khoan"
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary"
+            className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary"
           >
-            <span>/tai-khoan</span>
+            <span>Tài khoản</span>
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </Link>
           <Link
             href="/tai-nguyen"
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary"
+            className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary"
           >
-            <span>/tai-nguyen</span>
+            <span>Tài nguyên</span>
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </Link>
           {authenticated && (
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/10 px-3.5 text-xs font-medium text-rose-200 transition-colors hover:bg-rose-500/20"
+              className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/10 px-3.5 text-xs font-medium text-rose-200 transition-colors hover:bg-rose-500/20"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Đăng xuất</span>
@@ -862,15 +854,15 @@ export function AdminDashboardClient({
         {/* Auth Gate */}
         {!authenticated ? (
           <div className="space-y-6">
-            <div className="liquid-glass mx-auto max-w-md rounded-[22px] p-6 sm:p-8">
+            <div className="liquid-glass mx-auto max-w-md rounded-[18px] p-6 sm:p-8">
               <div className="mb-5 flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-skyaccent-soft/35 bg-skyaccent/15 text-skyaccent-soft">
                   <Lock className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="text-lg font-semibold text-ink-primary">Đăng nhập Admin</h2>
+                  <h2 className="text-lg font-semibold text-ink-primary">Đăng nhập quản trị</h2>
                   <p className="text-xs text-ink-secondary">
-                    Bảo vệ quyền ghi dữ liệu lên Supabase
+                    Đăng nhập để sửa tài khoản và tài nguyên.
                   </p>
                 </div>
               </div>
@@ -940,7 +932,7 @@ export function AdminDashboardClient({
                 <button
                   type="button"
                   onClick={() => void handleCopyText('sql-schema-guest', SUPABASE_SCHEMA_SQL)}
-                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full bg-skyaccent px-4 text-xs font-semibold text-[#09090b]"
+                  className="inline-flex min-h-[44px] md:min-h-[38px] items-center gap-2 rounded-full bg-skyaccent px-4 text-xs font-semibold text-[#09090b]"
                 >
                   {copiedKey === 'sql-schema-guest' ? (
                     <>
@@ -988,7 +980,7 @@ export function AdminDashboardClient({
                       type="button"
                       disabled={busy}
                       onClick={() => void refreshAdminData()}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-[11px] font-medium text-ink-primary hover:border-skyaccent-soft/40 disabled:opacity-50"
+                      className="inline-flex min-h-[44px] md:min-h-[34px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-[11px] font-medium text-ink-primary hover:border-skyaccent-soft/40 disabled:opacity-50"
                     >
                       <RefreshCw className={cn('h-3 w-3', busy && 'animate-spin')} aria-hidden="true" />
                       <span>Tải lại</span>
@@ -998,7 +990,7 @@ export function AdminDashboardClient({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleSeedDatabase()}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-skyaccent-soft/40 bg-skyaccent/15 px-2.5 text-[11px] font-semibold text-skyaccent-soft hover:bg-skyaccent hover:text-[#09090b] disabled:opacity-50"
+                        className="inline-flex min-h-[44px] md:min-h-[34px] items-center gap-1 rounded-full border border-skyaccent-soft/40 bg-skyaccent/15 px-2.5 text-[11px] font-semibold text-skyaccent-soft hover:bg-skyaccent hover:text-[#09090b] disabled:opacity-50"
                       >
                         <UploadCloud className="h-3 w-3" aria-hidden="true" />
                         <span>Nạp mẫu</span>
@@ -1101,7 +1093,7 @@ export function AdminDashboardClient({
                   play('switch');
                 }}
                 className={cn(
-                  'inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm',
+                  'inline-flex min-h-[44px] md:min-h-[42px] shrink-0 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm',
                   tab === 'resources'
                     ? 'border border-skyaccent-soft/35 bg-white/[0.1] text-ink-primary'
                     : 'text-ink-secondary hover:text-ink-primary'
@@ -1120,7 +1112,7 @@ export function AdminDashboardClient({
                   play('switch');
                 }}
                 className={cn(
-                  'inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm',
+                  'inline-flex min-h-[44px] md:min-h-[42px] shrink-0 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm',
                   tab === 'accounts'
                     ? 'border border-skyaccent-soft/35 bg-white/[0.1] text-ink-primary'
                     : 'text-ink-secondary hover:text-ink-primary'
@@ -1139,7 +1131,7 @@ export function AdminDashboardClient({
                   play('switch');
                 }}
                 className={cn(
-                  'inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm',
+                  'inline-flex min-h-[44px] md:min-h-[42px] shrink-0 items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm',
                   tab === 'schema'
                     ? 'border border-skyaccent-soft/35 bg-white/[0.1] text-ink-primary'
                     : 'text-ink-secondary hover:text-ink-primary'
@@ -1167,7 +1159,7 @@ export function AdminDashboardClient({
                       <button
                         type="button"
                         onClick={resetResourceForm}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs text-ink-secondary hover:text-ink-primary"
+                        className="inline-flex min-h-[44px] md:min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs text-ink-secondary hover:text-ink-primary"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Hủy sửa</span>
@@ -1190,7 +1182,7 @@ export function AdminDashboardClient({
                           type="button"
                           onClick={() => setResKind(item.id)}
                           className={cn(
-                            'min-h-[42px] rounded-xl border px-3 text-xs font-semibold transition-colors',
+                            'min-h-[44px] md:min-h-[42px] rounded-xl border px-3 text-xs font-semibold transition-colors',
                             resKind === item.id
                               ? 'border-skyaccent-soft/50 bg-skyaccent/15 text-skyaccent-soft'
                               : 'border-white/15 bg-white/[0.04] text-ink-secondary hover:text-ink-primary'
@@ -1213,7 +1205,7 @@ export function AdminDashboardClient({
                           type="button"
                           onClick={() => setResFormat(fmt)}
                           className={cn(
-                            'min-h-[38px] rounded-lg border px-3 font-mono text-xs font-semibold transition-colors',
+                            'min-h-[44px] md:min-h-[38px] rounded-lg border px-3 font-mono text-xs font-semibold transition-colors',
                             resFormat === fmt
                               ? 'border-skyaccent-soft/50 bg-skyaccent/15 text-skyaccent-soft'
                               : 'border-white/15 bg-white/[0.04] text-ink-secondary hover:text-ink-primary'
@@ -1492,7 +1484,7 @@ export function AdminDashboardClient({
                         <button
                           type="button"
                           onClick={() => handleDownloadJson('free-resources-backup.json', resources)}
-                          className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3 text-xs font-semibold text-skyaccent-soft"
+                          className="inline-flex min-h-[44px] md:min-h-[34px] items-center gap-1 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3 text-xs font-semibold text-skyaccent-soft"
                         >
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Sao lưu JSON</span>
@@ -1513,14 +1505,14 @@ export function AdminDashboardClient({
                           onChange={(e) => setResSearch(e.target.value)}
                           placeholder="Lọc nhanh..."
                           aria-label="Lọc danh sách tài nguyên"
-                          className="min-h-[38px] w-full rounded-xl border border-white/15 bg-white/[0.04] pl-8 pr-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/65 focus:outline-none"
+                          className="min-h-[44px] md:min-h-[38px] w-full rounded-xl border border-white/15 bg-white/[0.04] pl-8 pr-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/65 focus:outline-none"
                         />
                       </div>
                       <select
                         value={resFilterFmt}
                         onChange={(e) => setResFilterFmt(e.target.value as 'all' | ResourceFormat)}
                         aria-label="Lọc theo định dạng"
-                        className="min-h-[38px] rounded-xl border border-white/15 bg-[#121216] px-2.5 font-mono text-xs text-ink-primary focus:border-skyaccent/65 focus:outline-none"
+                        className="min-h-[44px] md:min-h-[38px] rounded-xl border border-white/15 bg-[#121216] px-2.5 font-mono text-xs text-ink-primary focus:border-skyaccent/65 focus:outline-none"
                       >
                         <option value="all">Mọi loại</option>
                         {RESOURCE_FORMATS.map((fmt) => (
@@ -1606,7 +1598,7 @@ export function AdminDashboardClient({
                       <button
                         type="button"
                         onClick={resetAccountForm}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs text-ink-secondary hover:text-ink-primary"
+                        className="inline-flex min-h-[44px] md:min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs text-ink-secondary hover:text-ink-primary"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Hủy sửa</span>
@@ -1692,7 +1684,7 @@ export function AdminDashboardClient({
                           type="button"
                           onClick={() => setAccStatus(st)}
                           className={cn(
-                            'min-h-[42px] rounded-xl border px-3 text-xs font-semibold transition-colors',
+                            'min-h-[44px] md:min-h-[42px] rounded-xl border px-3 text-xs font-semibold transition-colors',
                             accStatus === st
                               ? 'border-skyaccent-soft/50 bg-skyaccent/15 text-skyaccent-soft'
                               : 'border-white/15 bg-white/[0.04] text-ink-secondary hover:text-ink-primary'
@@ -1771,7 +1763,7 @@ export function AdminDashboardClient({
                       <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
                         {accountPreview.summary}
                       </p>
-                      <div className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-skyaccent-soft/35 bg-skyaccent/15 text-xs font-semibold text-skyaccent-soft">
+                      <div className="mt-4 inline-flex min-h-[44px] md:min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-skyaccent-soft/35 bg-skyaccent/15 text-xs font-semibold text-skyaccent-soft">
                         <span>Liên hệ giá · {TELEGRAM_STORE_CONTACT.handle}</span>
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </div>
@@ -1787,7 +1779,7 @@ export function AdminDashboardClient({
                         <button
                           type="button"
                           onClick={() => handleDownloadJson('account-offers-backup.json', accounts)}
-                          className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3 text-xs font-semibold text-skyaccent-soft"
+                          className="inline-flex min-h-[44px] md:min-h-[34px] items-center gap-1 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3 text-xs font-semibold text-skyaccent-soft"
                         >
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Sao lưu JSON</span>
@@ -1808,14 +1800,14 @@ export function AdminDashboardClient({
                           onChange={(e) => setAccSearch(e.target.value)}
                           placeholder="Tìm tài khoản..."
                           aria-label="Lọc danh sách tài khoản"
-                          className="min-h-[38px] w-full rounded-xl border border-white/15 bg-white/[0.04] pl-8 pr-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/65 focus:outline-none"
+                          className="min-h-[44px] md:min-h-[38px] w-full rounded-xl border border-white/15 bg-white/[0.04] pl-8 pr-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/65 focus:outline-none"
                         />
                       </div>
                       <select
                         value={accFilterCat}
                         onChange={(e) => setAccFilterCat(e.target.value as 'all' | AccountCategory)}
                         aria-label="Lọc theo danh mục"
-                        className="min-h-[38px] rounded-xl border border-white/15 bg-[#121216] px-2.5 text-xs text-ink-primary focus:border-skyaccent/65 focus:outline-none"
+                        className="min-h-[44px] md:min-h-[38px] rounded-xl border border-white/15 bg-[#121216] px-2.5 text-xs text-ink-primary focus:border-skyaccent/65 focus:outline-none"
                       >
                         <option value="all">Tất cả</option>
                         <option value="ai">AI</option>
@@ -1905,7 +1897,7 @@ export function AdminDashboardClient({
                   <button
                     type="button"
                     onClick={() => void handleCopyText('sql-schema', SUPABASE_SCHEMA_SQL)}
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-skyaccent px-4 text-xs font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft"
+                    className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-2 rounded-full bg-skyaccent px-4 text-xs font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft"
                   >
                     {copiedKey === 'sql-schema' ? (
                       <>

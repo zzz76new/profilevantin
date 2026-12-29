@@ -116,16 +116,6 @@ export function getClientIp(req: NextRequest): string {
   return '127.0.0.1';
 }
 
-export function isSafeExternalUrl(url: string | null | undefined): boolean {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
 interface GlobalDedupState {
   __vtContactDedup?: Map<string, number>;
 }

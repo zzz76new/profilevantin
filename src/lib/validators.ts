@@ -98,19 +98,21 @@ export const adminLoginSchema = z.object({
     .max(128, 'Mật khẩu quá dài.'),
 });
 
+export function isSafeExternalUrl(value: string | null | undefined): value is string {
+  if (!value || !/^https:\/\/[^/]/i.test(value) || /[\\\s\x00-\x1f\x7f]/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 const safeHttpsUrlSchema = z
   .string()
   .trim()
   .max(500, 'Đường dẫn tối đa 500 ký tự.')
-  .refine((val) => {
-    if (!val) return true;
-    try {
-      const parsed = new URL(val);
-      return parsed.protocol === 'https:';
-    } catch {
-      return false;
-    }
-  }, 'Đường dẫn phải bắt đầu bằng https://');
+  .refine((value) => !value || isSafeExternalUrl(value), 'Nhập địa chỉ HTTPS hợp lệ.');
 
 const safeLogoSchema = z
   .string()

@@ -1,3 +1,4 @@
+import { isSafeExternalUrl } from '@/lib/validators';
 import {
   ACCOUNT_OFFERS,
   FREE_RESOURCES,
@@ -121,8 +122,8 @@ function mapRowToResource(row: FreeResourceRow): FreeResource {
     highlights: Array.isArray(row.highlights) ? row.highlights : [],
     snippetTitle: row.snippet_title,
     snippet: row.snippet,
-    externalUrl: row.external_url,
-    downloadUrl: row.download_url,
+    externalUrl: isSafeExternalUrl(row.external_url) ? row.external_url : null,
+    downloadUrl: isSafeExternalUrl(row.download_url) ? row.download_url : null,
   };
 }
 

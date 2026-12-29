@@ -1,5 +1,7 @@
 'use client';
 
+import { ModalLayer } from '@/components/ui/ModalLayer';
+
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
 import {
@@ -19,7 +21,6 @@ import {
   type FreeResource,
 } from '@/data/catalog';
 import { useSound } from '@/components/providers/SoundProvider';
-import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
 import { useFinePointer } from '@/hooks/useFinePointer';
 
 interface ResourceDetailModalProps {
@@ -30,26 +31,12 @@ interface ResourceDetailModalProps {
 export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalProps) {
   const [copied, setCopied] = useState(false);
   const { play } = useSound();
-  const { lockScroll, unlockScroll } = useSmoothScroll();
   const isFine = useFinePointer();
   const dragControls = useDragControls();
 
   useEffect(() => {
     setCopied(false);
-    if (!resource) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        play('close');
-        onClose();
-      }
-    };
-    lockScroll();
-    window.addEventListener('keydown', onKey);
-    return () => {
-      unlockScroll();
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [resource, onClose, play, lockScroll, unlockScroll]);
+  }, [resource]);
 
   const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (info.offset.y > 90 || info.velocity.y > 420) {
@@ -88,10 +75,13 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
   return (
     <AnimatePresence>
       {resource && (
-        <div
+        <ModalLayer
           className="fixed inset-0 z-[85] flex items-end justify-center md:items-center md:p-6"
-          role="dialog"
-          aria-modal="true"
+          onCancel={(event) => {
+            event.preventDefault();
+            play('close');
+            onClose();
+          }}
           aria-labelledby="resource-modal-title"
         >
           <motion.div
@@ -200,7 +190,7 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
                       <button
                         type="button"
                         onClick={handleDownloadSnippetFile}
-                        className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary"
+                        className="inline-flex min-h-[44px] md:min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Tải .{resource.format === 'SKILL' ? 'md' : 'txt'}</span>
@@ -208,7 +198,7 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
                       <button
                         type="button"
                         onClick={handleCopySnippet}
-                        className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:bg-white/[0.1]"
+                        className="inline-flex min-h-[44px] md:min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:bg-white/[0.1]"
                       >
                         {copied ? (
                           <>
@@ -280,7 +270,7 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
               </div>
             </div>
           </motion.div>
-        </div>
+        </ModalLayer>
       )}
     </AnimatePresence>
   );

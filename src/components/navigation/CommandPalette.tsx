@@ -1,5 +1,7 @@
 'use client';
 
+import { ModalLayer } from '@/components/ui/ModalLayer';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -24,7 +26,7 @@ import { OWNER_PROFILE, type EcosystemProject } from '@/data/ecosystem';
 import { TELEGRAM_STORE_CONTACT } from '@/data/catalog';
 import { useSound } from '@/components/providers/SoundProvider';
 import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
-import { cn } from '@/lib/utils';
+import { cn, normalizeSearch } from '@/lib/utils';
 
 interface CommandAction {
   id: string;
@@ -58,13 +60,7 @@ export function CommandPalette({
   const router = useRouter();
   const pathname = usePathname();
   const { enabled, toggleSound, play } = useSound();
-  const { lockScroll, unlockScroll, scrollToElement } = useSmoothScroll();
-
-  useEffect(() => {
-    if (!open) return;
-    lockScroll();
-    return () => unlockScroll();
-  }, [open, lockScroll, unlockScroll]);
+  const { scrollToElement } = useSmoothScroll();
 
   const actions = useMemo<CommandAction[]>(() => {
     const comingSoonActions: CommandAction[] = onSelectProject
@@ -284,14 +280,12 @@ export function CommandPalette({
   ]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeSearch(query);
     if (!q) return actions;
-    return actions.filter(
-      (a) =>
-        a.label.toLowerCase().includes(q) ||
-        a.group.toLowerCase().includes(q) ||
-        a.keywords.toLowerCase().includes(q) ||
-        (a.hint?.toLowerCase().includes(q) ?? false)
+    return actions.filter((action) =>
+      [action.label, action.group, action.keywords, action.hint].some(
+        (text) => text && normalizeSearch(text).includes(q)
+      )
     );
   }, [actions, query]);
 
@@ -299,18 +293,14 @@ export function CommandPalette({
     if (open) {
       setQuery('');
       setActiveIndex(0);
-      window.setTimeout(() => inputRef.current?.focus(), 40);
     }
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        play('close');
-        onClose();
-      } else if (e.key === 'ArrowDown') {
+      if (e.isComposing || e.target !== inputRef.current) return;
+      if (e.key === 'ArrowDown') {
         e.preventDefault();
         setActiveIndex((prev) => (filtered.length ? (prev + 1) % filtered.length : 0));
       } else if (e.key === 'ArrowUp') {
@@ -326,7 +316,13 @@ export function CommandPalette({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, filtered, activeIndex, onClose, play]);
+  }, [open, filtered, activeIndex, play]);
+
+  useEffect(() => {
+    if (open) {
+      document.getElementById('command-' + activeIndex)?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [open, activeIndex]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, { item: CommandAction; index: number }[]>();
@@ -341,10 +337,13 @@ export function CommandPalette({
   return (
     <AnimatePresence>
       {open && (
-        <div
-          className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[12vh]"
-          role="dialog"
-          aria-modal="true"
+        <ModalLayer
+          className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[max(1rem,8dvh)]"
+          onCancel={(event) => {
+            event.preventDefault();
+            play('close');
+            onClose();
+          }}
           aria-label="Bảng lệnh nhanh"
         >
           <motion.div
@@ -376,10 +375,13 @@ export function CommandPalette({
                   setQuery(e.target.value);
                   setActiveIndex(0);
                 }}
-                placeholder="Tìm trang, tài khoản, tài liệu, admin..."
+                placeholder="Tìm trang hoặc lệnh…"
                 aria-label="Tìm kiếm lệnh nhanh"
-                className="w-full bg-transparent text-base text-ink-primary placeholder:text-ink-muted focus:outline-none sm:text-sm"
+                className="min-w-0 flex-1 bg-transparent text-base text-ink-primary placeholder:text-ink-muted focus:outline-none sm:text-sm"
               />
+              <span role="status" className="sr-only">
+                {filtered[activeIndex]?.label ?? 'Không có lệnh phù hợp'}
+              </span>
               <button
                 type="button"
                 onClick={() => {
@@ -393,7 +395,7 @@ export function CommandPalette({
               </button>
             </div>
 
-            <div data-lenis-prevent className="max-h-[58svh] overflow-y-auto overscroll-contain p-2">
+            <div data-lenis-prevent className="max-h-[min(58svh,calc(90dvh-8rem))] overflow-y-auto overscroll-contain p-2">
               {grouped.length === 0 ? (
                 <div className="px-4 py-10 text-center text-sm text-ink-secondary">
                   Không tìm thấy lệnh phù hợp với &ldquo;{query}&rdquo;.
@@ -408,6 +410,8 @@ export function CommandPalette({
                       return (
                         <button
                           key={item.id}
+                          id={'command-' + index}
+                          aria-current={selected ? 'true' : undefined}
                           type="button"
                           onMouseEnter={() => {
                             setActiveIndex(index);
@@ -452,7 +456,7 @@ export function CommandPalette({
               <span className="font-mono">ESC</span>
             </div>
           </motion.div>
-        </div>
+        </ModalLayer>
       )}
     </AnimatePresence>
   );

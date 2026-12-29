@@ -87,14 +87,13 @@ export async function isServerAdminAuthenticated(): Promise<boolean> {
 
 export function setAdminSessionCookie(res: NextResponse, req: NextRequest): void {
   const token = createAdminSessionToken();
-  const host = req.headers.get('host')?.toLowerCase() ?? '';
-  const isLocal = host.startsWith('localhost') || host.startsWith('127.0.0.1');
+  const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(req.nextUrl.hostname);
   const isHttps = req.headers.get('x-forwarded-proto') === 'https' || req.nextUrl.protocol === 'https:';
 
   res.cookies.set(ADMIN_SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'strict',
-    secure: !isLocal && isHttps,
+    secure: isHttps || !isLocal,
     path: '/',
     maxAge: SESSION_TTL_SECONDS,
   });

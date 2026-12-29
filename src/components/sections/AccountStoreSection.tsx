@@ -12,7 +12,7 @@ import {
 } from '@/data/catalog';
 import { LiquidCard } from '@/components/ui/LiquidCard';
 import { useSound } from '@/components/providers/SoundProvider';
-import { cn } from '@/lib/utils';
+import { cn, normalizeSearch } from '@/lib/utils';
 
 type StoreTab = 'all' | Exclude<AccountCategory, 'custom'>;
 
@@ -23,15 +23,6 @@ const STORE_TABS: { id: StoreTab; label: string }[] = [
   { id: 'study', label: 'Học tập' },
   { id: 'media', label: 'Giải trí' },
 ];
-
-function normalizeSearch(value: string): string {
-  return value
-    .replace(/[đĐ]/g, 'd')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
 
 interface AccountStoreSectionProps {
   offers: AccountOffer[];
@@ -82,7 +73,7 @@ export function AccountStoreSection({
       )}
     >
       {/* Header + Filter & Search */}
-      <div className="mb-7 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+      <div className="mb-7 flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
         <div className="space-y-2">
           <HeadingTag
             className="font-semibold tracking-[-0.025em] text-ink-primary"
@@ -91,7 +82,7 @@ export function AccountStoreSection({
             Các loại tài khoản
           </HeadingTag>
           <p className="text-sm text-ink-secondary sm:text-base">
-            Báo giá &amp; hỗ trợ trực tiếp qua Telegram{' '}
+            Hỏi giá qua Telegram{' '}
             <a
               href={TELEGRAM_STORE_CONTACT.url}
               target="_blank"
@@ -103,9 +94,9 @@ export function AccountStoreSection({
           </p>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center xl:shrink-0">
           <div
-            role="tablist"
+            role="group"
             aria-label="Lọc danh mục tài khoản"
             className="liquid-glass-subtle no-scrollbar inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
           >
@@ -115,14 +106,13 @@ export function AccountStoreSection({
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
+                  aria-pressed={active}
                   onClick={() => {
                     setCategory(tab.id);
                     play('switch');
                   }}
                   className={cn(
-                    'relative min-h-[40px] shrink-0 rounded-full px-3.5 text-xs font-medium transition-colors sm:px-4 sm:text-[13px]',
+                    'relative min-h-[44px] md:min-h-[40px] shrink-0 rounded-full px-3.5 text-xs font-medium transition-colors sm:px-4 sm:text-[13px]',
                     active ? 'text-ink-primary' : 'text-ink-secondary hover:text-ink-primary'
                   )}
                 >
@@ -149,9 +139,9 @@ export function AccountStoreSection({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm ChatGPT, Canva..."
+              placeholder="Tìm tài khoản…"
               aria-label="Tìm loại tài khoản"
-              className="min-h-[44px] w-full rounded-full border border-white/15 bg-white/[0.04] pl-10 pr-9 text-base text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/65 focus:bg-white/[0.06] focus:outline-none sm:text-sm"
+              className="min-h-[44px] w-full rounded-full border border-white/15 bg-white/[0.04] pl-10 pr-12 text-base text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/65 focus:bg-white/[0.06] focus:outline-none sm:text-sm"
             />
             {query && (
               <button
@@ -194,21 +184,21 @@ export function AccountStoreSection({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => play('click')}
-            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full bg-skyaccent px-5 text-xs font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft sm:flex-initial"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full bg-skyaccent px-3 text-xs font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft sm:flex-initial"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Nhắn Telegram</span>
+            <span>Nhắn mình</span>
           </a>
 
           <button
             type="button"
             onClick={handleCopyTelegram}
-            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 sm:flex-initial"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 sm:flex-initial"
           >
             {copiedHandle ? (
               <>
                 <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                <span>Đã chép {TELEGRAM_STORE_CONTACT.handle}</span>
+                <span>Đã chép</span>
               </>
             ) : (
               <>
@@ -221,6 +211,7 @@ export function AccountStoreSection({
       </div>
 
       {/* Responsive offers grid — Logo + Name + Purpose + Telegram inquiry (no public prices) */}
+      <p className="sr-only" role="status">{filtered.length} kết quả</p>
       {filtered.length === 0 ? (
         <div className="liquid-glass-subtle rounded-[22px] p-10 text-center">
           <p className="text-sm text-ink-secondary">
@@ -234,7 +225,7 @@ export function AccountStoreSection({
               setQuery('');
               play('click');
             }}
-            className="mt-4 inline-flex min-h-[42px] items-center rounded-full border border-white/15 px-4 text-xs font-medium text-ink-primary hover:border-skyaccent-soft/40"
+            className="mt-4 inline-flex min-h-[44px] md:min-h-[42px] items-center rounded-full border border-white/15 px-4 text-xs font-medium text-ink-primary hover:border-skyaccent-soft/40"
           >
             Xem toàn bộ
           </button>
@@ -258,7 +249,7 @@ export function AccountStoreSection({
                     </span>
 
                     <div className="flex flex-wrap items-center justify-end gap-1.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-ink-primary">
+                      <span className="inline-flex items-center gap-1.5 py-0.5 text-xs font-medium text-ink-secondary">
                         <span
                           className={cn(
                             'h-1.5 w-1.5 rounded-full',
@@ -276,7 +267,7 @@ export function AccountStoreSection({
 
                   {/* Name & single clear purpose */}
                   <div className="space-y-1.5">
-                    <h2 className="text-lg font-semibold tracking-tight text-ink-primary">
+                    <h2 className="text-xl font-semibold tracking-[-0.025em] text-ink-primary">
                       {offer.title}
                     </h2>
                     <p className="text-sm leading-relaxed text-ink-secondary">{offer.summary}</p>
@@ -289,9 +280,9 @@ export function AccountStoreSection({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => play('click')}
-                      className="group/btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-skyaccent-soft/35 bg-skyaccent/15 px-4 text-xs font-semibold text-skyaccent-soft transition-colors hover:bg-skyaccent hover:text-[#09090b]"
+                      className="offer-link group/btn inline-flex min-h-[44px] w-full items-center justify-between gap-2 border-t border-white/10 pt-2 text-sm font-medium text-skyaccent-soft transition-colors hover:text-ink-primary"
                     >
-                      <span>Liên hệ giá · {TELEGRAM_STORE_CONTACT.handle}</span>
+                      <span>Hỏi giá qua {TELEGRAM_STORE_CONTACT.handle}</span>
                       <ArrowUpRight
                         className="h-3.5 w-3.5 transition-transform duration-300 ease-optical group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5"
                         aria-hidden="true"

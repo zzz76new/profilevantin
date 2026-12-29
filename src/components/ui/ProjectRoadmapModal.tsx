@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect } from 'react';
+import { ModalLayer } from '@/components/ui/ModalLayer';
+
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
 import { X, CheckCircle2, Clock, CircleDashed, Calendar } from 'lucide-react';
 import type { EcosystemProject } from '@/data/ecosystem';
 import { BlueprintGraphic } from '@/components/ui/BlueprintGraphic';
 import { useSound } from '@/components/providers/SoundProvider';
-import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
 import { useFinePointer } from '@/hooks/useFinePointer';
 import { cn } from '@/lib/utils';
 
@@ -17,25 +17,8 @@ interface ProjectRoadmapModalProps {
 
 export function ProjectRoadmapModal({ project, onClose }: ProjectRoadmapModalProps) {
   const { play } = useSound();
-  const { lockScroll, unlockScroll } = useSmoothScroll();
   const isFine = useFinePointer();
   const dragControls = useDragControls();
-
-  useEffect(() => {
-    if (!project) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        play('close');
-        onClose();
-      }
-    };
-    lockScroll();
-    window.addEventListener('keydown', onKey);
-    return () => {
-      unlockScroll();
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [project, onClose, play, lockScroll, unlockScroll]);
 
   const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (info.offset.y > 90 || info.velocity.y > 420) {
@@ -47,10 +30,13 @@ export function ProjectRoadmapModal({ project, onClose }: ProjectRoadmapModalPro
   return (
     <AnimatePresence>
       {project && (
-        <div
+        <ModalLayer
           className="fixed inset-0 z-[85] flex items-end justify-center md:items-center md:p-6"
-          role="dialog"
-          aria-modal="true"
+          onCancel={(event) => {
+            event.preventDefault();
+            play('close');
+            onClose();
+          }}
           aria-labelledby="roadmap-modal-title"
         >
           <motion.div
@@ -198,7 +184,7 @@ export function ProjectRoadmapModal({ project, onClose }: ProjectRoadmapModalPro
               </div>
             </div>
           </motion.div>
-        </div>
+        </ModalLayer>
       )}
     </AnimatePresence>
   );

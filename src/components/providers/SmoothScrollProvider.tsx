@@ -1,5 +1,6 @@
 'use client';
 
+import { MotionConfig } from 'framer-motion';
 import { createContext, useCallback, useContext, useMemo, useRef } from 'react';
 
 interface SmoothScrollContextValue {
@@ -55,7 +56,11 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     [scrollToElement, lockScroll, unlockScroll]
   );
 
-  return <SmoothScrollContext.Provider value={value}>{children}</SmoothScrollContext.Provider>;
+  return (
+    <MotionConfig reducedMotion="user">
+      <SmoothScrollContext.Provider value={value}>{children}</SmoothScrollContext.Provider>
+    </MotionConfig>
+  );
 }
 
 export function useSmoothScroll() {
