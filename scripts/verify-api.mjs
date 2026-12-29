@@ -98,6 +98,18 @@ async function run() {
   });
   check('POST /api/contact bad Origin -> 403', csrf.status === 403);
 
+  for (const [label, headers] of [
+    ['same-site without origin', { 'Sec-Fetch-Site': 'same-site' }],
+    ['mismatched forwarding header', { Origin: 'https://other.example', 'X-Forwarded-Host': 'other.example' }],
+  ]) {
+    const result = await fetch(`${BASE}/api/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(validBase),
+    });
+    check(`POST /api/contact ${label} -> 403`, result.status === 403);
+  }
+
   // 6b Wrong Content-Type -> 415
   const ct = await fetch(`${BASE}/api/contact`, {
     method: 'POST',
@@ -141,7 +153,7 @@ async function run() {
   });
   check('POST /api/contact honeypot -> 200 silent', hp.status === 200);
 
-  // 6g Duplicate submission -> first 200, second 409
+  // 6g A failed delivery can be retried. Only successful deliveries lock duplicates.
   const dedupIp = '198.51.100.50';
   const dupPayload = { ...validBase, message: `Test duplicate check ${Date.now()}` };
   const d1 = await fetch(`${BASE}/api/contact`, {
@@ -154,7 +166,16 @@ async function run() {
     headers: { 'Content-Type': 'application/json', Origin: BASE, 'X-Forwarded-For': dedupIp },
     body: JSON.stringify(dupPayload),
   });
-  check('POST /api/contact duplicate -> 200 then 409', d1.status === 200 && d2.status === 409, `${d1.status} -> ${d2.status}`);
+  const results = [d1.status, d2.status].join(' -> ');
+  if (process.env.EXPECT_CONTACT_UNAVAILABLE !== '0') {
+    const first = await d1.json();
+    const second = await d2.json();
+    check('POST /api/contact unavailable allows retry',
+      d1.status === 503 && d2.status === 503 &&
+      first.error?.code === 'CONTACT_UNAVAILABLE' && second.error?.code === 'CONTACT_UNAVAILABLE', results);
+  } else {
+    check('POST /api/contact duplicate -> 200 then 409', d1.status === 200 && d2.status === 409, results);
+  }
 
   // 6h Rate limit -> 6th request 429 + Retry-After
   const rlIp = '198.51.100.77';

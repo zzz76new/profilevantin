@@ -13,7 +13,7 @@ import {
   MIN_FORM_FILL_TIME_MS,
   computeContactFingerprint,
   getClientIp,
-  isDuplicateContact,
+  reserveContact,
   isJsonContentType,
   isSameOriginRequest,
   readBoundedJson,
@@ -116,7 +116,8 @@ export async function POST(req: NextRequest) {
 
     // 6c. Chống gửi trùng lặp (SHA-256 fingerprint trong 15 phút)
     const fingerprint = computeContactFingerprint(ip, email, message);
-    if (isDuplicateContact(fingerprint)) {
+    const release = reserveContact(fingerprint);
+    if (!release) {
       return apiError(
         409,
         'DUPLICATE_SUBMISSION',
@@ -125,19 +126,30 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 7. Gửi thông báo qua Telegram / Discord / Resend (hoặc dev-console)
     const delivery = await sendContactNotification({
       name,
       email,
       message,
       ip,
       submittedAt: new Date(now).toISOString(),
+    }).catch(() => {
+      console.error('[contact] Notification failed', requestId);
+      return null;
     });
+
+    if (!delivery) {
+      release();
+      return apiError(
+        503,
+        'CONTACT_UNAVAILABLE',
+        'Chưa gửi được tin nhắn. Bạn có thể thử lại sau hoặc liên hệ trực tiếp qua TikTok.',
+        { requestId, headers: rateHeaders }
+      );
+    }
 
     return apiOk(
       {
         received: true,
-        channel: delivery.channel,
         message: 'Tin nhắn đã được gửi thành công. Tín sẽ phản hồi bạn sớm nhất có thể.',
       },
       { headers: rateHeaders }

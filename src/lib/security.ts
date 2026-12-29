@@ -25,54 +25,24 @@ export function isJsonContentType(req: NextRequest): boolean {
   return contentType.toLowerCase().split(';')[0]?.trim() === 'application/json';
 }
 
-function normalizeHost(rawHost: string | null): string | null {
-  if (!rawHost) return null;
-  const first = rawHost.split(',')[0]?.trim().toLowerCase();
-  if (!first) return null;
-  return first;
-}
-
-function extractUrlHost(rawUrl: string): string | null {
-  try {
-    return new URL(rawUrl).host.toLowerCase();
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Kiểm tra Same-Origin cơ bản chống CSRF:
- * - Bắt buộc Origin hoặc Referer khớp host hiện tại (hoặc NEXT_PUBLIC_SITE_URL).
- * - Từ chối request cross-origin hoặc request thiếu hoàn toàn ngữ cảnh nguồn (trừ Sec-Fetch-Site same-origin).
- */
 export function isSameOriginRequest(req: NextRequest): boolean {
-  const allowedHosts = new Set<string>();
-  const forwardedHost = normalizeHost(req.headers.get('x-forwarded-host'));
-  const hostHeader = normalizeHost(req.headers.get('host'));
-  const configuredHost = extractUrlHost(publicEnv.NEXT_PUBLIC_SITE_URL);
+  const site = req.headers.get('sec-fetch-site');
+  if (site && site !== 'same-origin') return false;
 
-  if (forwardedHost) allowedHosts.add(forwardedHost);
-  if (hostHeader) allowedHosts.add(hostHeader);
-  if (configuredHost) allowedHosts.add(configuredHost);
-
-  const origin = req.headers.get('origin');
-  if (origin) {
-    const originHost = extractUrlHost(origin);
-    return originHost !== null && allowedHosts.has(originHost);
+  const source = req.headers.get('origin') ?? req.headers.get('referer');
+  if (source === null) return site === 'same-origin';
+  try {
+    const url = new URL(source);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return false;
+    const host = req.headers.get('host')?.toLowerCase();
+    if (url.host !== host) return false;
+    const configured = new URL(publicEnv.NEXT_PUBLIC_SITE_URL);
+    if (configured.host === host) return configured.origin === url.origin;
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    return url.protocol === (local ? req.nextUrl.protocol : 'https:');
+  } catch {
+    return false;
   }
-
-  const referer = req.headers.get('referer');
-  if (referer) {
-    const refererHost = extractUrlHost(referer);
-    return refererHost !== null && allowedHosts.has(refererHost);
-  }
-
-  const secFetchSite = req.headers.get('sec-fetch-site')?.toLowerCase();
-  if (secFetchSite === 'same-origin' || secFetchSite === 'same-site') {
-    return true;
-  }
-
-  return false;
 }
 
 /**
@@ -167,10 +137,10 @@ export function computeContactFingerprint(ip: string, email: string, message: st
   return crypto.createHash('sha256').update(normalized).digest('hex');
 }
 
-export function isDuplicateContact(
+export function reserveContact(
   fingerprint: string,
   windowMs: number = DUPLICATE_CONTACT_WINDOW_MS
-): boolean {
+): (() => void) | null {
   if (!gDedup.__vtContactDedup) {
     gDedup.__vtContactDedup = new Map<string, number>();
   }
@@ -185,9 +155,12 @@ export function isDuplicateContact(
 
   const existingExpiry = map.get(fingerprint);
   if (existingExpiry && existingExpiry > now) {
-    return true;
+    return null;
   }
 
-  map.set(fingerprint, now + windowMs);
-  return false;
+  const expiresAt = now + windowMs;
+  map.set(fingerprint, expiresAt);
+  return () => {
+    if (map.get(fingerprint) === expiresAt) map.delete(fingerprint);
+  };
 }

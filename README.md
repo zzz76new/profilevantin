@@ -119,8 +119,12 @@ Mở `http://localhost:3000`. Khi chưa bỏ ảnh vào `public/`, `SmartImage` 
 
 ## 3. Kiểm thử API & Bảo mật
 
+Form cần một kênh nhận tin hợp lệ (Telegram, Discord hoặc Resend). Nếu thiếu cấu hình hoặc dịch vụ báo lỗi, API trả `503 CONTACT_UNAVAILABLE` và cho phép thử lại trong giới hạn số lần gửi. Chống gửi trùng được lưu trong bộ nhớ của từng tiến trình.
+
+Chạy bộ test trên máy chủ thử nghiệm riêng vì các yêu cầu hợp lệ có thể gửi thông báo thật. Mặc định bộ test kiểm tra trường hợp chưa có kênh nhận. Đặt `EXPECT_CONTACT_UNAVAILABLE=0` khi dùng dịch vụ giả lập gửi thành công để kiểm tra phản hồi 200 và 409.
+
 ```bash
-# Chạy bộ test tự động (27 test case: ETag/304, [slug], ?q=, history, X-Request-Id, 409, 400, 403, 413, 415, 429)
+# Chạy 29 kiểm tra trên máy chủ local chưa cấu hình kênh nhận tin
 npm run test:api
 
 # Hoặc test nhanh bằng curl:
@@ -131,7 +135,7 @@ curl.exe -i "http://localhost:3000/api/ecosystem?status=invalid"
 curl.exe -s http://localhost:3000/api/status
 curl.exe -sI http://localhost:3000/
 
-# 5. Contact API (test hợp lệ)
+# 5. Contact API (dữ liệu hợp lệ, trả 503 nếu chưa cấu hình kênh nhận tin)
 curl.exe -i -X POST http://localhost:3000/api/contact ^
   -H "Content-Type: application/json" ^
   -H "Origin: http://localhost:3000" ^

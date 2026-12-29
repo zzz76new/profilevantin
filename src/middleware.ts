@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-function buildCsp(req: NextRequest): string {
+function buildCsp(req: NextRequest, nonce: string): string {
   const isDev = process.env.NODE_ENV !== 'production';
   const host = req.headers.get('host') ?? '';
   const isLocalHost =
@@ -12,7 +12,7 @@ function buildCsp(req: NextRequest): string {
 
   const scriptSrc = isDev
     ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-    : "script-src 'self' 'unsafe-inline'";
+    : `script-src 'self' 'nonce-${nonce}'`;
 
   const directives = [
     "default-src 'self'",
@@ -43,7 +43,9 @@ export function middleware(req: NextRequest) {
       ? existingRequestId
       : crypto.randomUUID();
 
+  const csp = buildCsp(req, btoa(crypto.randomUUID()));
   const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('Content-Security-Policy', csp);
   requestHeaders.set('x-request-id', requestId);
 
   const response = NextResponse.next({
@@ -51,7 +53,7 @@ export function middleware(req: NextRequest) {
   });
 
   response.headers.set('X-Request-Id', requestId);
-  response.headers.set('Content-Security-Policy', buildCsp(req));
+  response.headers.set('Content-Security-Policy', csp);
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');

@@ -9,8 +9,7 @@ export interface NotificationInput {
 }
 
 export interface NotificationResult {
-  delivered: boolean;
-  channel: 'telegram' | 'discord' | 'resend' | 'dev-console';
+  channel: 'telegram' | 'discord' | 'resend';
 }
 
 function formatPlainMessage(input: NotificationInput): string {
@@ -28,7 +27,7 @@ function formatPlainMessage(input: NotificationInput): string {
 
 export async function sendContactNotification(
   input: NotificationInput
-): Promise<NotificationResult> {
+): Promise<NotificationResult | null> {
   const env = getServerEnv();
   const text = formatPlainMessage(input);
 
@@ -38,6 +37,7 @@ export async function sendContactNotification(
       `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
       {
         method: 'POST',
+        redirect: 'error',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: env.TELEGRAM_CHAT_ID,
@@ -50,13 +50,14 @@ export async function sendContactNotification(
     if (!res.ok) {
       throw new Error(`Telegram HTTP ${res.status}`);
     }
-    return { delivered: true, channel: 'telegram' };
+    return { channel: 'telegram' };
   }
 
   // 2) Discord Webhook
   if (env.DISCORD_WEBHOOK_URL) {
     const res = await fetch(env.DISCORD_WEBHOOK_URL, {
       method: 'POST',
+      redirect: 'error',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         content: text.slice(0, 1900),
@@ -67,13 +68,14 @@ export async function sendContactNotification(
     if (!res.ok) {
       throw new Error(`Discord HTTP ${res.status}`);
     }
-    return { delivered: true, channel: 'discord' };
+    return { channel: 'discord' };
   }
 
   // 3) Resend Email API
   if (env.RESEND_API_KEY && env.CONTACT_FROM_EMAIL && env.CONTACT_TO_EMAIL) {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
+      redirect: 'error',
       headers: {
         Authorization: `Bearer ${env.RESEND_API_KEY}`,
         'Content-Type': 'application/json',
@@ -90,16 +92,8 @@ export async function sendContactNotification(
     if (!res.ok) {
       throw new Error(`Resend HTTP ${res.status}`);
     }
-    return { delivered: true, channel: 'resend' };
+    return { channel: 'resend' };
   }
 
-  // Dev / Chưa gắn secret: ghi metadata tối thiểu ở server log (không log message nhạy cảm)
-  console.info('[contact:dev-mode] Đã tiếp nhận liên hệ:', {
-    nameLength: input.name.length,
-    emailDomain: input.email.split('@')[1] ?? 'unknown',
-    messageLength: input.message.length,
-    submittedAt: input.submittedAt,
-  });
-
-  return { delivered: true, channel: 'dev-console' };
+  return null;
 }

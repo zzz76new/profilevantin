@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Send,
   CheckCircle2,
@@ -13,6 +13,7 @@ import {
 import { OWNER_PROFILE } from '@/data/ecosystem';
 import { useSound } from '@/components/providers/SoundProvider';
 import { LiquidCard } from '@/components/ui/LiquidCard';
+import { contactPayloadSchema } from '@/lib/validators';
 import { cn } from '@/lib/utils';
 
 type FormStatus = 'idle' | 'submitting' | 'success' | 'error';
@@ -24,6 +25,8 @@ interface FieldErrors {
 }
 
 export function ContactSection() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -37,6 +40,18 @@ export function ContactSection() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (status === 'submitting') return;
+    const payload = { name, email, message, website, startedAt: startedAtRef.current };
+    const validation = contactPayloadSchema.safeParse(payload);
+    if (!validation.success) {
+      const fields = validation.error.flatten().fieldErrors;
+      setFieldErrors(fields);
+      setFeedback('Kiểm tra lại các ô được đánh dấu trong biểu mẫu.');
+      setStatus('error');
+      const first = (['name', 'email', 'message'] as const).find(key => fields[key]?.length);
+      if (first) document.getElementById('contact-' + first)?.focus();
+      return;
+    }
     setStatus('submitting');
     setFeedback('');
     setFieldErrors({});
@@ -48,13 +63,8 @@ export function ContactSection() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          name,
-          email,
-          message,
-          website,
-          startedAt: startedAtRef.current,
-        }),
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000),
       });
 
       const json = (await response.json()) as {
@@ -139,7 +149,9 @@ export function ContactSection() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Form column */}
         <LiquidCard interactiveTilt={false} className="p-6 sm:p-8 lg:col-span-7">
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <form action="/api/contact" method="post" onSubmit={handleSubmit} noValidate
+            aria-busy={status === 'submitting'} className="space-y-5">
+            <noscript>Bật JavaScript để gửi tin hoặc chọn một kênh trực tiếp.</noscript>
             {/* Honeypot ẩn chống bot */}
             <div className="hp-field" aria-hidden="true">
               <label htmlFor="contact-website">Website</label>
@@ -167,16 +179,22 @@ export function ContactSection() {
                   maxLength={80}
                   autoComplete="name"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  readOnly={status === 'submitting'}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setStatus('idle');
+                    setFieldErrors(prev => ({ ...prev, name: undefined }));
+                  }}
+                  aria-describedby={fieldErrors.name?.length ? 'name-error' : undefined}
                   placeholder="Nguyễn Văn A"
                   aria-invalid={Boolean(fieldErrors.name?.length)}
                   className={cn(
-                    'min-h-[46px] w-full rounded-xl border bg-white/[0.03] px-3.5 text-sm text-ink-primary placeholder:text-ink-muted/80 transition-colors focus:border-skyaccent/60 focus:bg-white/[0.05] focus:outline-none',
+                    'min-h-[46px] w-full rounded-xl border bg-white/[0.03] px-3.5 text-base sm:text-sm text-ink-primary placeholder:text-ink-muted/80 transition-colors focus:border-skyaccent/60 focus:bg-white/[0.05] focus:outline-none',
                     fieldErrors.name?.length ? 'border-rose-400/60' : 'border-white/10'
                   )}
                 />
                 {fieldErrors.name?.[0] && (
-                  <p className="text-xs text-rose-300">{fieldErrors.name[0]}</p>
+                  <p id="name-error" className="text-xs text-rose-300">{fieldErrors.name[0]}</p>
                 )}
               </div>
 
@@ -192,16 +210,22 @@ export function ContactSection() {
                   maxLength={120}
                   autoComplete="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  readOnly={status === 'submitting'}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setStatus('idle');
+                    setFieldErrors(prev => ({ ...prev, email: undefined }));
+                  }}
+                  aria-describedby={fieldErrors.email?.length ? 'email-error' : undefined}
                   placeholder="ban@domain.com"
                   aria-invalid={Boolean(fieldErrors.email?.length)}
                   className={cn(
-                    'min-h-[46px] w-full rounded-xl border bg-white/[0.03] px-3.5 text-sm text-ink-primary placeholder:text-ink-muted/80 transition-colors focus:border-skyaccent/60 focus:bg-white/[0.05] focus:outline-none',
+                    'min-h-[46px] w-full rounded-xl border bg-white/[0.03] px-3.5 text-base sm:text-sm text-ink-primary placeholder:text-ink-muted/80 transition-colors focus:border-skyaccent/60 focus:bg-white/[0.05] focus:outline-none',
                     fieldErrors.email?.length ? 'border-rose-400/60' : 'border-white/10'
                   )}
                 />
                 {fieldErrors.email?.[0] && (
-                  <p className="text-xs text-rose-300">{fieldErrors.email[0]}</p>
+                  <p id="email-error" className="text-xs text-rose-300">{fieldErrors.email[0]}</p>
                 )}
               </div>
             </div>
@@ -214,8 +238,8 @@ export function ContactSection() {
                 >
                   Nội dung
                 </label>
-                <span className="font-mono text-[10px] tabular-nums text-ink-muted">
-                  {message.length}/1500
+                <span id="message-hint" className="font-mono text-[11px] tabular-nums text-ink-secondary">
+                  {message.length < 10 ? `${message.length}/1500 · Tối thiểu 10` : `${message.length}/1500`}
                 </span>
               </div>
               <textarea
@@ -225,16 +249,22 @@ export function ContactSection() {
                 rows={4}
                 maxLength={1500}
                 value={message}
-                onChange={(e) => setMessage(e.target.value)}
+                readOnly={status === 'submitting'}
+                onChange={(e) => {
+                  setMessage(e.target.value);
+                  setStatus('idle');
+                  setFieldErrors(prev => ({ ...prev, message: undefined }));
+                }}
+                aria-describedby={fieldErrors.message?.length ? 'message-error' : 'message-hint'}
                 placeholder="Chia sẻ ngắn gọn điều bạn muốn trao đổi..."
                 aria-invalid={Boolean(fieldErrors.message?.length)}
                 className={cn(
-                  'w-full resize-none rounded-xl border bg-white/[0.03] px-3.5 py-3 text-sm leading-relaxed text-ink-primary placeholder:text-ink-muted/80 transition-colors focus:border-skyaccent/60 focus:bg-white/[0.05] focus:outline-none',
+                  'w-full resize-none rounded-xl border bg-white/[0.03] px-3.5 py-3 text-base sm:text-sm leading-relaxed text-ink-primary placeholder:text-ink-muted/80 transition-colors focus:border-skyaccent/60 focus:bg-white/[0.05] focus:outline-none',
                   fieldErrors.message?.length ? 'border-rose-400/60' : 'border-white/10'
                 )}
               />
               {fieldErrors.message?.[0] && (
-                <p className="text-xs text-rose-300">{fieldErrors.message[0]}</p>
+                <p id="message-error" className="text-xs text-rose-300">{fieldErrors.message[0]}</p>
               )}
             </div>
 
@@ -254,13 +284,21 @@ export function ContactSection() {
                 className="flex items-start gap-2.5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 text-xs leading-relaxed text-rose-200"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{feedback}</span>
+                <div>
+                  <p>{feedback}</p>
+                  {!Object.values(fieldErrors).some(errors => errors?.length) && (
+                    <a href={OWNER_PROFILE.links.tiktok} target="_blank" rel="noopener noreferrer"
+                      className="mt-1 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+                      Mở TikTok của Tín ↗
+                    </a>
+                  )}
+                </div>
               </div>
             )}
 
             <button
               type="submit"
-              disabled={status === 'submitting'}
+              disabled={!ready || status === 'submitting'}
               className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-skyaccent px-6 text-sm font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               {status === 'submitting' ? (
