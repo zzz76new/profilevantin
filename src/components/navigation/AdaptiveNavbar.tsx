@@ -189,18 +189,18 @@ export function AdaptiveNavbar({
               }
             }}
             className="flex h-9 shrink-0 items-center gap-2.5 rounded-full pl-1.5 pr-3 text-sm font-semibold tracking-tight text-ink-primary transition-colors hover:bg-white/[0.06] active:scale-[0.98]"
-            aria-label="Về trang chủ — Đinh Văn Tín"
+            aria-label="Về trang chủ — Tín Aka Dev"
           >
             <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-skyaccent-soft/45 bg-white">
               <Image
                 src="/avatar.jpg"
-                alt="Văn Tín"
+                alt="Tín Aka Dev"
                 fill
                 sizes="28px"
                 className="object-cover"
               />
             </span>
-            <span>Văn Tín</span>
+            <span>Tín Aka Dev</span>
           </Link>
 
           <div className="mx-0.5 h-4 w-px shrink-0 bg-white/15" aria-hidden="true" />
@@ -317,18 +317,18 @@ export function AdaptiveNavbar({
             }
           }}
           className="liquid-glass-dock flex min-h-[44px] touch-manipulation items-center gap-2.5 rounded-full pl-1.5 pr-3.5 text-sm font-semibold text-ink-primary active:scale-[0.97]"
-          aria-label="Về trang chủ — Văn Tín"
+          aria-label="Về trang chủ — Tín Aka Dev"
         >
           <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-skyaccent-soft/45 bg-white">
             <Image
               src="/avatar.jpg"
-              alt="Văn Tín"
+              alt="Tín Aka Dev"
               fill
               sizes="32px"
               className="object-cover"
             />
           </span>
-          <span>Văn Tín</span>
+          <span>Tín Aka Dev</span>
           <span
             className={cn(
               'h-2 w-2 rounded-full',

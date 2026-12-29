@@ -118,7 +118,7 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
       className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
       role="dialog"
       aria-modal="true"
-      aria-label="Màn hình mở đầu Đinh Văn Tín"
+      aria-label="Màn hình mở đầu Tín Aka Dev"
     >
       <div
         className={`intro-shutter intro-shutter-top ${closing ? 'is-closing' : ''}`}
@@ -132,7 +132,7 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
       <div
         className={`intro-center relative z-10 flex flex-col items-center gap-5 px-6 text-center ${closing ? 'is-closing' : ''}`}
       >
-        {/* Crosshair ring + avatar chibi của Đinh Văn Tín ở chính giữa */}
+        {/* Crosshair ring + avatar chibi của Tín Aka Dev ở chính giữa */}
         <div className="relative flex h-44 w-44 items-center justify-center sm:h-48 sm:w-48">
           {/* Outer optical ring (CSS transform only, zero SVG DrawSVG JS overhead) */}
           <span
@@ -152,7 +152,7 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
           <div className="intro-avatar-frame relative h-28 w-28 overflow-hidden rounded-[24px] border-2 border-skyaccent-soft/55 bg-white shadow-[0_8px_28px_rgba(0,0,0,0.45)] sm:h-32 sm:w-32">
             <Image
               src="/avatar.jpg"
-              alt="Ảnh đại diện Đinh Văn Tín"
+              alt="Ảnh đại diện Tín Aka Dev"
               fill
               sizes="128px"
               priority
@@ -162,7 +162,7 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
         </div>
 
         <p className="intro-fade-up text-base font-semibold tracking-tight text-ink-primary">
-          Đinh Văn Tín
+          Tín Aka Dev
         </p>
 
         <div className="intro-fade-up flex flex-wrap items-center justify-center gap-2.5 pt-1">

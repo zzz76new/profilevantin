@@ -32,8 +32,8 @@ export const metadata: Metadata = {
   description: OWNER_PROFILE.summary,
   applicationName: 'My Web Portfolio-ZZZ',
   keywords: [
+    'Tín Aka Dev',
     'Đinh Văn Tín',
-    'Văn Tín',
     'Vi mạch bán dẫn',
     'Điện tử',
     'Kỹ thuật phần mềm',

@@ -39,8 +39,8 @@ export interface EcosystemProject {
 }
 
 export const OWNER_PROFILE = {
-  fullName: 'Đinh Văn Tín',
-  displayName: 'Văn Tín',
+  fullName: 'Tín Aka Dev',
+  displayName: 'Tín Aka Dev',
   shortName: 'Tín',
   roleHeadline: 'Vi mạch · Điện tử · Web',
   summary:

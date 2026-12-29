@@ -14,7 +14,7 @@ export interface NotificationResult {
 
 function formatPlainMessage(input: NotificationInput): string {
   return [
-    'Tin nhắn mới từ Profile Văn Tín',
+    'Tin nhắn mới từ Tín Aka Dev',
     '────────────────────',
     `Người gửi: ${input.name}`,
     `Email: ${input.email}`,
@@ -84,7 +84,7 @@ export async function sendContactNotification(
         from: env.CONTACT_FROM_EMAIL,
         to: [env.CONTACT_TO_EMAIL],
         reply_to: input.email,
-        subject: `[Profile Văn Tín] Liên hệ từ ${input.name}`,
+        subject: `[Tín Aka Dev] Liên hệ từ ${input.name}`,
         text,
       }),
       signal: AbortSignal.timeout(5000),

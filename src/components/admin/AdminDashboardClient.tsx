@@ -761,7 +761,7 @@ export function AdminDashboardClient({
       <header className="mb-6 flex flex-col justify-between gap-4 border-b border-white/10 pb-5 md:flex-row md:items-center">
         <div className="flex items-center gap-3.5">
           <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-skyaccent-soft/45 bg-white">
-            <Image src="/avatar.jpg" alt="Admin Văn Tín" fill sizes="48px" className="object-cover" />
+            <Image src="/avatar.jpg" alt="Admin Tín Aka Dev" fill sizes="48px" className="object-cover" />
           </span>
           <div>
             <div className="flex flex-wrap items-center gap-2">

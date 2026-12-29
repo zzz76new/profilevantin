@@ -185,7 +185,7 @@ export function HeroSection({
                 setAvatarHover((v) => !v);
                 play('glass');
               }}
-              aria-label="Đổi biểu cảm ảnh đại diện Đinh Văn Tín"
+              aria-label="Đổi biểu cảm ảnh đại diện Tín Aka Dev"
               className="relative h-[74px] w-[74px] shrink-0 rounded-full focus-visible:outline-skyaccent sm:h-[84px] sm:w-[84px]"
             >
               {/* Slow rotating optical hairline ring */}
@@ -203,7 +203,7 @@ export function HeroSection({
                 >
                   <SmartImage
                     src={avatarSrc}
-                    alt="Ảnh đại diện Admin Đinh Văn Tín"
+                    alt="Ảnh đại diện Admin Tín Aka Dev"
                     sizes="84px"
                     priority
                     fallback={
@@ -222,7 +222,7 @@ export function HeroSection({
                 >
                   <SmartImage
                     src={avatarAltSrc ?? avatarSrc}
-                    alt="Biểu tượng ý tưởng Đinh Văn Tín"
+                    alt="Biểu tượng ý tưởng Tín Aka Dev"
                     sizes="84px"
                     fallback={
                       <div className="flex h-full w-full flex-col items-center justify-center bg-surface-3 font-mono text-xs leading-tight text-skyaccent-soft">

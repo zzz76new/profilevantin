@@ -234,7 +234,7 @@ export function LanyardIdCard() {
                 <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-skyaccent-soft/40 bg-white">
                   <Image
                     src="/avatar.jpg"
-                    alt="Đinh Văn Tín"
+                    alt="Tín Aka Dev"
                     fill
                     sizes="56px"
                     className="object-cover"
