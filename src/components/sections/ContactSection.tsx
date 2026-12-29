@@ -113,6 +113,11 @@ export function ContactSection() {
 
   const socialRows = [
     {
+      label: 'Telegram',
+      meta: `${OWNER_PROFILE.links.telegramHandle} · Mua acc & hỗ trợ`,
+      href: OWNER_PROFILE.links.telegram,
+    },
+    {
       label: 'ZzzStream',
       meta: 'zzzstream.vercel.app',
       href: OWNER_PROFILE.links.zzzstream,
@@ -287,9 +292,9 @@ export function ContactSection() {
                 <div>
                   <p>{feedback}</p>
                   {!Object.values(fieldErrors).some(errors => errors?.length) && (
-                    <a href={OWNER_PROFILE.links.tiktok} target="_blank" rel="noopener noreferrer"
+                    <a href={OWNER_PROFILE.links.telegram} target="_blank" rel="noopener noreferrer"
                       className="mt-1 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-                      Mở TikTok của Tín ↗
+                      Nhắn Telegram {OWNER_PROFILE.links.telegramHandle} ↗
                     </a>
                   )}
                 </div>

@@ -113,9 +113,21 @@ function ZzzStreamCard({
   const [activeSlide, setActiveSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [relativeChecked, setRelativeChecked] = useState<string | null>(null);
   const reduced = useReducedMotion();
   const { play } = useSound();
   const progressRef = useRef(0);
+
+  useEffect(() => {
+    if (!serviceStatus?.checkedAt) {
+      setRelativeChecked(null);
+      return;
+    }
+    const update = () => setRelativeChecked(formatRelativeTime(serviceStatus.checkedAt));
+    update();
+    const id = window.setInterval(update, 15000);
+    return () => window.clearInterval(id);
+  }, [serviceStatus?.checkedAt]);
 
   const shouldAutoPlay = !paused && !hovered && !reduced;
 
@@ -149,7 +161,7 @@ function ZzzStreamCard({
               <div className="inline-flex items-center gap-1.5">
                 {serviceStatus?.latencyMs != null && (
                   <span className="whitespace-nowrap font-mono text-[11px] tabular-nums text-ink-muted">
-                    {serviceStatus.latencyMs}ms · {formatRelativeTime(serviceStatus.checkedAt)}
+                    {serviceStatus.latencyMs}ms{relativeChecked ? ` · ${relativeChecked}` : ''}
                   </span>
                 )}
                 <button

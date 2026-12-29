@@ -44,6 +44,20 @@ export const ecosystemQuerySchema = z.object({
     .refine((v) => v.length <= 50, 'Từ khóa tìm kiếm tối đa 50 ký tự.'),
 });
 
+export const storeQuerySchema = z.object({
+  category: z.enum(['all', 'ai', 'study', 'media', 'custom']).default('all'),
+});
+
+export const resourcesQuerySchema = z.object({
+  kind: z.enum(['all', 'skill', 'academic']).default('all'),
+  q: z
+    .string()
+    .optional()
+    .default('')
+    .transform((v) => sanitizePlainText(v, false))
+    .refine((v) => v.length <= 50, 'Từ khóa tìm kiếm tối đa 50 ký tự.'),
+});
+
 export const contactPayloadSchema = z.object({
   name: z
     .string({ error: 'Vui lòng nhập tên của bạn.' })

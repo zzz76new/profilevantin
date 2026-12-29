@@ -9,6 +9,9 @@ import {
   Mail,
   Home,
   LayoutGrid,
+  BookOpen,
+  ShoppingBag,
+  Send,
   Copy,
   Check,
   Volume2,
@@ -18,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { OWNER_PROFILE, type EcosystemProject } from '@/data/ecosystem';
+import { TELEGRAM_STORE_CONTACT } from '@/data/catalog';
 import { useSound } from '@/components/providers/SoundProvider';
 import type { NavSectionId } from '@/components/navigation/AdaptiveNavbar';
 import { cn } from '@/lib/utils';
@@ -51,7 +55,7 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
-  const [copied, setCopied] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const { enabled, toggleSound, play } = useSound();
 
@@ -60,7 +64,7 @@ export function CommandPalette({
       .filter((p) => p.status === 'coming_soon')
       .map((p) => ({
         id: `project-${p.id}`,
-        group: 'Lộ trình hệ sinh thái',
+        group: 'Lộ trình dự án',
         label: `Xem lộ trình ${p.title}`,
         hint: p.eta ?? 'Sắp ra mắt',
         keywords: `${p.title} ${p.tagline} ${p.category} roadmap coming soon`,
@@ -72,6 +76,18 @@ export function CommandPalette({
       }));
 
     return [
+      {
+        id: 'open-telegram',
+        group: 'Liên kết nhanh',
+        label: `Nhắn Telegram ${TELEGRAM_STORE_CONTACT.handle}`,
+        hint: 'Mua tài khoản & hỗ trợ',
+        keywords: 'telegram zzzbyu mua acc tai khoan lien he',
+        icon: Send,
+        run: () => {
+          window.open(TELEGRAM_STORE_CONTACT.url, '_blank', 'noopener,noreferrer');
+          onClose();
+        },
+      },
       {
         id: 'open-zzzstream',
         group: 'Liên kết nhanh',
@@ -111,7 +127,7 @@ export function CommandPalette({
       {
         id: 'nav-hero',
         group: 'Điều hướng',
-        label: 'Đi tới Tổng quan',
+        label: 'Trang chủ',
         keywords: 'home hero tong quan 3d',
         icon: Home,
         run: () => {
@@ -122,7 +138,7 @@ export function CommandPalette({
       {
         id: 'nav-ecosystem',
         group: 'Điều hướng',
-        label: 'Đi tới Hệ sinh thái',
+        label: 'Hệ sinh thái dự án',
         keywords: 'ecosystem bento du an',
         icon: LayoutGrid,
         run: () => {
@@ -131,9 +147,32 @@ export function CommandPalette({
         },
       },
       {
+        id: 'nav-resources',
+        group: 'Điều hướng',
+        label: 'Skill AI & Tài liệu miễn phí',
+        keywords: 'skill ai tai lieu hoc thuat mien phi cmos verilog',
+        icon: BookOpen,
+        run: () => {
+          onNavigate('resources');
+          onClose();
+        },
+      },
+      {
+        id: 'nav-store',
+        group: 'Điều hướng',
+        label: 'Tài khoản & Gói dịch vụ',
+        hint: TELEGRAM_STORE_CONTACT.handle,
+        keywords: 'ban acc tai khoan chatgpt gemini canva youtube store',
+        icon: ShoppingBag,
+        run: () => {
+          onNavigate('store');
+          onClose();
+        },
+      },
+      {
         id: 'nav-about',
         group: 'Điều hướng',
-        label: 'Đi tới Hành trình & Kỹ năng',
+        label: 'Về mình',
         keywords: 'about vi mach ban dan phan mem',
         icon: Compass,
         run: () => {
@@ -144,7 +183,7 @@ export function CommandPalette({
       {
         id: 'nav-contact',
         group: 'Điều hướng',
-        label: 'Đi tới Liên hệ',
+        label: 'Liên hệ',
         keywords: 'contact form gui tin nhan',
         icon: Mail,
         run: () => {
@@ -154,20 +193,40 @@ export function CommandPalette({
       },
       ...comingSoonActions,
       {
-        id: 'copy-url',
+        id: 'copy-telegram',
         group: 'Tiện ích',
-        label: copied ? 'Đã sao chép liên kết trang!' : 'Sao chép liên kết trang',
-        hint: 'Copy URL',
-        keywords: 'copy link share url',
-        icon: copied ? Check : Copy,
+        label:
+          copiedId === 'telegram'
+            ? `Đã sao chép ${TELEGRAM_STORE_CONTACT.handle}`
+            : `Sao chép Telegram ${TELEGRAM_STORE_CONTACT.handle}`,
+        hint: 'Copy',
+        keywords: 'copy telegram zzzbyu',
+        icon: copiedId === 'telegram' ? Check : Copy,
         run: () => {
-          void navigator.clipboard?.writeText(window.location.href).catch(() => undefined);
-          setCopied(true);
+          void navigator.clipboard?.writeText(TELEGRAM_STORE_CONTACT.handle).catch(() => undefined);
+          setCopiedId('telegram');
           play('success');
           window.setTimeout(() => {
-            setCopied(false);
+            setCopiedId(null);
             onClose();
-          }, 600);
+          }, 550);
+        },
+      },
+      {
+        id: 'copy-url',
+        group: 'Tiện ích',
+        label: copiedId === 'url' ? 'Đã sao chép liên kết trang' : 'Sao chép liên kết trang',
+        hint: 'Copy URL',
+        keywords: 'copy link share url',
+        icon: copiedId === 'url' ? Check : Copy,
+        run: () => {
+          void navigator.clipboard?.writeText(window.location.href).catch(() => undefined);
+          setCopiedId('url');
+          play('success');
+          window.setTimeout(() => {
+            setCopiedId(null);
+            onClose();
+          }, 550);
         },
       },
       {
@@ -194,7 +253,17 @@ export function CommandPalette({
         },
       },
     ];
-  }, [projects, copied, enabled, onClose, onNavigate, onReplayIntro, onSelectProject, play, toggleSound]);
+  }, [
+    projects,
+    copiedId,
+    enabled,
+    onClose,
+    onNavigate,
+    onReplayIntro,
+    onSelectProject,
+    play,
+    toggleSound,
+  ]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -289,9 +358,9 @@ export function CommandPalette({
                   setQuery(e.target.value);
                   setActiveIndex(0);
                 }}
-                placeholder="Tìm dự án, liên kết hoặc lệnh nhanh..."
+                placeholder="Tìm dự án, tài liệu, gói tài khoản..."
                 aria-label="Tìm kiếm lệnh nhanh"
-                className="w-full bg-transparent text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none"
+                className="w-full bg-transparent text-base text-ink-primary placeholder:text-ink-muted focus:outline-none sm:text-sm"
               />
               <button
                 type="button"

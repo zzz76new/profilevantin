@@ -4,7 +4,8 @@ import { motion } from 'framer-motion';
 import {
   Home,
   LayoutGrid,
-  Compass,
+  BookOpen,
+  ShoppingBag,
   Mail,
   Search,
   Volume2,
@@ -14,13 +15,27 @@ import {
 import { useSound } from '@/components/providers/SoundProvider';
 import { cn } from '@/lib/utils';
 
-export type NavSectionId = 'hero' | 'ecosystem' | 'about' | 'contact';
+export type NavSectionId = 'hero' | 'ecosystem' | 'resources' | 'store' | 'about' | 'contact';
 
-const NAV_ITEMS: { id: NavSectionId; label: string; shortLabel: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'hero', label: 'Tổng quan', shortLabel: 'Trang chủ', icon: Home },
-  { id: 'ecosystem', label: 'Hệ sinh thái', shortLabel: 'Dự án', icon: LayoutGrid },
-  { id: 'about', label: 'Hành trình', shortLabel: 'Giới thiệu', icon: Compass },
-  { id: 'contact', label: 'Liên hệ', shortLabel: 'Liên hệ', icon: Mail },
+const DESKTOP_NAV_ITEMS: { id: NavSectionId; label: string }[] = [
+  { id: 'hero', label: 'Trang chủ' },
+  { id: 'ecosystem', label: 'Dự án' },
+  { id: 'resources', label: 'Tài nguyên' },
+  { id: 'store', label: 'Tài khoản' },
+  { id: 'about', label: 'Về mình' },
+  { id: 'contact', label: 'Liên hệ' },
+];
+
+const MOBILE_DOCK_ITEMS: {
+  id: NavSectionId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'hero', label: 'Trang chủ', icon: Home },
+  { id: 'ecosystem', label: 'Dự án', icon: LayoutGrid },
+  { id: 'resources', label: 'Tài nguyên', icon: BookOpen },
+  { id: 'store', label: 'Tài khoản', icon: ShoppingBag },
+  { id: 'contact', label: 'Liên hệ', icon: Mail },
 ];
 
 interface AdaptiveNavbarProps {
@@ -47,28 +62,28 @@ export function AdaptiveNavbar({
 
   return (
     <>
-      {/* Desktop floating top liquid navbar */}
-      <header className="fixed inset-x-0 top-4 z-50 hidden justify-center px-4 md:flex">
+      {/* Desktop floating top liquid navbar — compact on md, spacious on lg/xl, never overflows */}
+      <header className="fixed inset-x-0 top-4 z-50 hidden justify-center px-3 md:flex">
         <nav
           aria-label="Điều hướng chính"
-          className="liquid-glass-dock flex items-center gap-1 rounded-full px-2 py-1.5"
+          className="liquid-glass-dock flex max-w-[calc(100vw-1.5rem)] items-center gap-0.5 rounded-full px-1.5 py-1.5 lg:gap-1 lg:px-2"
         >
           <button
             type="button"
             onClick={() => handleNav('hero')}
-            className="flex h-9 items-center gap-2 rounded-full pl-2.5 pr-3 text-sm font-semibold tracking-tight text-ink-primary transition-colors hover:bg-white/[0.05]"
+            className="flex h-9 shrink-0 items-center gap-2 rounded-full pl-2 pr-2 text-sm font-semibold tracking-tight text-ink-primary transition-colors hover:bg-white/[0.05] xl:pl-2.5 xl:pr-3"
             aria-label="Về đầu trang — Văn Tín"
           >
             <span className="flex h-6 w-6 items-center justify-center rounded-full border border-skyaccent-soft/25 bg-white/[0.06] text-[11px] font-semibold">
               VT
             </span>
-            <span className="hidden lg:inline">Văn Tín</span>
+            <span className="hidden xl:inline">Văn Tín</span>
           </button>
 
-          <div className="mx-1 h-4 w-px bg-white/10" aria-hidden="true" />
+          <div className="mx-0.5 h-4 w-px shrink-0 bg-white/10 lg:mx-1" aria-hidden="true" />
 
           <div className="flex items-center gap-0.5">
-            {NAV_ITEMS.map((item) => {
+            {DESKTOP_NAV_ITEMS.map((item) => {
               const active = activeSection === item.id;
               return (
                 <button
@@ -78,7 +93,7 @@ export function AdaptiveNavbar({
                   onMouseEnter={() => play('hover')}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative flex h-9 items-center rounded-full px-3.5 text-[13px] font-medium transition-colors',
+                    'relative flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-medium transition-colors lg:px-3 lg:text-[13px]',
                     active ? 'text-ink-primary' : 'text-ink-secondary hover:text-ink-primary'
                   )}
                 >
@@ -96,9 +111,9 @@ export function AdaptiveNavbar({
             })}
           </div>
 
-          <div className="mx-1 h-4 w-px bg-white/10" aria-hidden="true" />
+          <div className="mx-0.5 h-4 w-px shrink-0 bg-white/10 lg:mx-1" aria-hidden="true" />
 
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 lg:gap-1">
             <button
               type="button"
               onClick={() => {
@@ -106,7 +121,7 @@ export function AdaptiveNavbar({
                 onReplayIntro();
               }}
               onMouseEnter={() => play('hover')}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-white/[0.06] hover:text-ink-primary"
+              className="hidden h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-white/[0.06] hover:text-ink-primary lg:flex"
               aria-label="Phát lại màn mở đầu 3D"
               title="Phát lại Intro"
             >
@@ -136,12 +151,12 @@ export function AdaptiveNavbar({
                 onOpenCommand();
               }}
               onMouseEnter={() => play('hover')}
-              className="flex h-9 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/25 hover:text-ink-primary"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/25 hover:text-ink-primary xl:px-3"
               aria-label="Mở bảng lệnh nhanh (Ctrl+K)"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden lg:inline">Tìm nhanh</span>
-              <kbd className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
+              <span className="hidden xl:inline">Tìm nhanh</span>
+              <kbd className="hidden rounded border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono text-[10px] text-ink-muted lg:inline">
                 ⌘K
               </kbd>
             </button>
@@ -198,13 +213,13 @@ export function AdaptiveNavbar({
         </div>
       </header>
 
-      {/* Mobile thumb-friendly bottom liquid dock */}
+      {/* Mobile thumb-friendly 5-item bottom liquid dock */}
       <nav
         aria-label="Điều hướng di động"
-        className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 px-2.5 pb-[max(0.55rem,env(safe-area-inset-bottom))] md:hidden"
       >
-        <div className="liquid-glass-dock mx-auto grid max-w-sm grid-cols-4 gap-1 rounded-2xl p-1.5">
-          {NAV_ITEMS.map((item) => {
+        <div className="liquid-glass-dock mx-auto grid max-w-md grid-cols-5 gap-0.5 rounded-2xl p-1">
+          {MOBILE_DOCK_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeSection === item.id;
             return (
@@ -214,7 +229,7 @@ export function AdaptiveNavbar({
                 onClick={() => handleNav(item.id)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-medium transition-colors',
+                  'relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-medium transition-colors',
                   active ? 'text-ink-primary' : 'text-ink-muted'
                 )}
               >
@@ -230,7 +245,7 @@ export function AdaptiveNavbar({
                   className={cn('relative z-10 h-4 w-4', active && 'text-skyaccent')}
                   aria-hidden="true"
                 />
-                <span className="relative z-10 whitespace-nowrap">{item.shortLabel}</span>
+                <span className="relative z-10 whitespace-nowrap">{item.label}</span>
               </button>
             );
           })}

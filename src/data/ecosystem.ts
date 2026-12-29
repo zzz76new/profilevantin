@@ -51,6 +51,8 @@ export const OWNER_PROFILE = {
     zzzstream: 'https://zzzstream.vercel.app',
     tiktok: 'https://www.tiktok.com/@777666zzzst?is_from_webapp=1&sender_device=pc',
     tiktokHandle: '@777666zzzst',
+    telegram: 'https://t.me/zzzbyu',
+    telegramHandle: '@zzzbyu',
     github: 'https://github.com/zzz76new',
     repo: 'https://github.com/zzz76new/profilevantin',
   },

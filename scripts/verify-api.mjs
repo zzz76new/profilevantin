@@ -80,6 +80,43 @@ async function run() {
     check('GET /api/status If-None-Match -> 304', st304.status === 304);
   }
 
+  // 5b. /api/store + /api/resources
+  const storeRes = await fetch(`${BASE}/api/store`);
+  const storeEtag = storeRes.headers.get('etag');
+  const storeJson = await storeRes.json();
+  check(
+    'GET /api/store 200 + telegram @zzzbyu',
+    storeRes.status === 200 &&
+      storeJson.data?.contact?.handle === '@zzzbyu' &&
+      Array.isArray(storeJson.data?.items) &&
+      storeJson.data.items.length >= 5
+  );
+  if (storeEtag) {
+    const store304 = await fetch(`${BASE}/api/store`, { headers: { 'If-None-Match': storeEtag } });
+    check('GET /api/store If-None-Match -> 304', store304.status === 304);
+  }
+  const storeBad = await fetch(`${BASE}/api/store?category=invalid`);
+  check('GET /api/store invalid category -> 400', storeBad.status === 400);
+
+  const resList = await fetch(`${BASE}/api/resources?kind=skill`);
+  const resEtag = resList.headers.get('etag');
+  const resJson = await resList.json();
+  check(
+    'GET /api/resources?kind=skill 200',
+    resList.status === 200 && Array.isArray(resJson.data?.items) && resJson.data.items.length >= 4
+  );
+  if (resEtag) {
+    const res304 = await fetch(`${BASE}/api/resources?kind=skill`, {
+      headers: { 'If-None-Match': resEtag },
+    });
+    check('GET /api/resources If-None-Match -> 304', res304.status === 304);
+  }
+  const resQuery = await fetch(`${BASE}/api/resources?q=cmos`);
+  const resQueryJson = await resQuery.json();
+  check('GET /api/resources?q=cmos matches >= 1', resQuery.status === 200 && resQueryJson.data?.total >= 1);
+  const resBad = await fetch(`${BASE}/api/resources?kind=bad`);
+  check('GET /api/resources invalid kind -> 400', resBad.status === 400);
+
   // 6. POST /api/contact OWASP matrix
   const now = Date.now();
   const validBase = {

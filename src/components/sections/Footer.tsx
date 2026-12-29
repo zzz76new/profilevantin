@@ -20,6 +20,14 @@ export function Footer({ onBackToTop }: FooterProps) {
 
         <div className="flex flex-wrap items-center gap-4">
           <a
+            href={OWNER_PROFILE.links.telegram}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-ink-secondary transition-colors hover:text-ink-primary"
+          >
+            Telegram
+          </a>
+          <a
             href={OWNER_PROFILE.links.zzzstream}
             target="_blank"
             rel="noopener noreferrer"

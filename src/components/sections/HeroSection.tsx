@@ -143,9 +143,9 @@ export function HeroSection({
       ref={sectionRef}
       className="relative mx-auto flex min-h-[88svh] w-full max-w-6xl items-center px-5 pb-16 pt-28 sm:px-8 md:min-h-[86svh] md:pb-20 md:pt-32"
     >
-      <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
-        {/* Left column: identity, avatar morph, headline & CTAs */}
-        <div className="order-2 flex flex-col items-start lg:order-1 lg:col-span-7">
+      <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+        {/* Left column: identity, avatar morph, headline & CTAs (always above fold on mobile & PC) */}
+        <div className="order-1 flex flex-col items-start lg:col-span-7">
           {/* Live status pill */}
           <button
             type="button"
@@ -294,8 +294,8 @@ export function HeroSection({
           </div>
         </div>
 
-        {/* Right column: interactive 3D Photonic Silicon Monolith */}
-        <div className="hero-stagger order-1 flex items-center justify-center lg:order-2 lg:col-span-5">
+        {/* Right column on PC / directly below CTAs on Mobile: interactive 3D Photonic Silicon Monolith */}
+        <div className="hero-stagger order-2 flex items-center justify-center lg:col-span-5">
           <div className="relative flex w-full items-center justify-center">
             <SiliconMonolith3D />
           </div>

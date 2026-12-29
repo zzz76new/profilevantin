@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
 import type { EcosystemProject } from '@/data/ecosystem';
+import type { AccountOffer, FreeResource } from '@/data/catalog';
 import type { ServiceStatusPayload } from '@/lib/status-service';
 import type { ResolvedMediaMap } from '@/lib/assets';
 import { ensureGsapRegistered, gsap } from '@/lib/gsap';
@@ -12,10 +13,13 @@ import { ReadingProgress } from '@/components/ui/ReadingProgress';
 import { AdaptiveNavbar, type NavSectionId } from '@/components/navigation/AdaptiveNavbar';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { EcosystemSection } from '@/components/sections/EcosystemSection';
+import { ResourcesSection } from '@/components/sections/ResourcesSection';
+import { AccountStoreSection } from '@/components/sections/AccountStoreSection';
 import { AboutCraftSection } from '@/components/sections/AboutCraftSection';
 import { ContactSection } from '@/components/sections/ContactSection';
 import { Footer } from '@/components/sections/Footer';
 import { ProjectRoadmapModal } from '@/components/ui/ProjectRoadmapModal';
+import { ResourceDetailModal } from '@/components/ui/ResourceDetailModal';
 
 const CommandPalette = dynamic(
   () => import('@/components/navigation/CommandPalette').then((m) => m.CommandPalette),
@@ -24,12 +28,16 @@ const CommandPalette = dynamic(
 
 interface ProfileHubClientProps {
   initialProjects: EcosystemProject[];
+  initialOffers: AccountOffer[];
+  initialResources: FreeResource[];
   initialStatus: ServiceStatusPayload | null;
   media: ResolvedMediaMap;
 }
 
 export function ProfileHubClient({
   initialProjects,
+  initialOffers,
+  initialResources,
   initialStatus,
   media,
 }: ProfileHubClientProps) {
@@ -38,6 +46,7 @@ export function ProfileHubClient({
   const [activeSection, setActiveSection] = useState<NavSectionId>('hero');
   const [commandOpen, setCommandOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<EcosystemProject | null>(null);
+  const [selectedResource, setSelectedResource] = useState<FreeResource | null>(null);
   const [serviceStatus, setServiceStatus] = useState<ServiceStatusPayload | null>(initialStatus);
   const [refreshingStatus, setRefreshingStatus] = useState(false);
   const { play } = useSound();
@@ -98,7 +107,7 @@ export function ProfileHubClient({
 
   // Active section scroll spy
   useEffect(() => {
-    const ids: NavSectionId[] = ['hero', 'ecosystem', 'about', 'contact'];
+    const ids: NavSectionId[] = ['hero', 'ecosystem', 'resources', 'store', 'about', 'contact'];
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -152,6 +161,13 @@ export function ProfileHubClient({
           onSelectProject={(project) => setSelectedProject(project)}
         />
 
+        <ResourcesSection
+          resources={initialResources}
+          onSelectResource={(resource) => setSelectedResource(resource)}
+        />
+
+        <AccountStoreSection offers={initialOffers} />
+
         <AboutCraftSection hardwareImageSrc={media.aboutHardware ?? null} />
         <ContactSection />
       </main>
@@ -170,6 +186,11 @@ export function ProfileHubClient({
       <ProjectRoadmapModal
         project={selectedProject}
         onClose={() => setSelectedProject(null)}
+      />
+
+      <ResourceDetailModal
+        resource={selectedResource}
+        onClose={() => setSelectedResource(null)}
       />
     </>
   );

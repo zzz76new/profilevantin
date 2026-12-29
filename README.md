@@ -5,6 +5,7 @@ Trang profile cá nhân kiêm **Ecosystem Hub** của **Đinh Văn Tín** (Công
 ## Liên kết chính
 - **ZzzStream:** https://zzzstream.vercel.app
 - **TikTok:** https://www.tiktok.com/@777666zzzst
+- **Telegram (Mua tài khoản & hỗ trợ):** https://t.me/zzzbyu (`@zzzbyu`)
 - **GitHub Repository:** https://github.com/zzz76new/profilevantin
 
 ---
@@ -44,6 +45,8 @@ profilevantin/
 │   │   │   ├── ecosystem/route.ts      # GET /api/ecosystem?status=&q= (+ summary, ETag/304)
 │   │   │   ├── ecosystem/[slug]/route.ts # GET /api/ecosystem/[slug] (ETag/304, 400/404)
 │   │   │   ├── status/route.ts         # GET /api/status (?refresh=1 rate-limit, lịch sử 10 mẫu, ETag/304)
+│   │   │   ├── store/route.ts          # GET /api/store?category= (Cửa hàng tài khoản @zzzbyu, ETag/304)
+│   │   │   ├── resources/route.ts      # GET /api/resources?kind=&q= (Skill AI & Tài liệu miễn phí, ETag/304)
 │   │   │   └── contact/route.ts        # POST /api/contact (CSRF, 8KB cap, rate-limit, dedupe 409, URL spam, Zod)
 │   │   ├── globals.css                 # Liquid Glass CSS tokens, film grain, marquee
 │   │   ├── layout.tsx                  # Fonts, SEO Metadata, OpenGraph, Providers
