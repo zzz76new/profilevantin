@@ -160,18 +160,23 @@ export async function getCatalogHealth(): Promise<CatalogHealth> {
     };
   }
 
-  const [accRes, resRes] = await Promise.all([
+  const [accProbe, resProbe, accCountRes, resCountRes] = await Promise.all([
+    client.from('account_offers').select('id').limit(1),
+    client.from('free_resources').select('id').limit(1),
     client.from('account_offers').select('id', { count: 'exact', head: true }),
     client.from('free_resources').select('id', { count: 'exact', head: true }),
   ]);
 
+  const accountTableReady = !accProbe.error;
+  const resourceTableReady = !resProbe.error;
+
   return {
     supabaseConfigured: true,
     supabaseAdminConfigured: adminConfigured,
-    accountTableReady: !accRes.error,
-    resourceTableReady: !resRes.error,
-    accountDbCount: accRes.count ?? 0,
-    resourceDbCount: resRes.count ?? 0,
+    accountTableReady,
+    resourceTableReady,
+    accountDbCount: accountTableReady ? (accCountRes.count ?? 0) : 0,
+    resourceDbCount: resourceTableReady ? (resCountRes.count ?? 0) : 0,
   };
 }
 
