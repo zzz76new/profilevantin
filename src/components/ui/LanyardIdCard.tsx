@@ -247,7 +247,7 @@ export function LanyardIdCard() {
                   <p className="truncate text-xs text-ink-secondary">Vi mạch · Điện tử</p>
                   <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-skyaccent-soft/30 bg-skyaccent/10 px-2 py-0.5 font-mono text-[10px] text-skyaccent-soft">
                     <span className="h-1.5 w-1.5 rounded-full bg-skyaccent" aria-hidden="true" />
-                    BUILDER
+                    Newbie
                   </span>
                 </div>
               </div>
