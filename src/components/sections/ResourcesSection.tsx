@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { BookOpen, Sparkles, Search, X, ArrowUpRight, Copy, Check } from 'lucide-react';
 import type { FreeResource } from '@/data/catalog';
 import { LiquidCard } from '@/components/ui/LiquidCard';
@@ -61,7 +61,7 @@ export function ResourcesSection({ resources, onSelectResource }: ResourcesSecti
   return (
     <section
       id="resources"
-      className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
+      className="cv-section mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
     >
       <div className="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div className="space-y-2.5">
@@ -80,7 +80,7 @@ export function ResourcesSection({ resources, onSelectResource }: ResourcesSecti
           <div
             role="tablist"
             aria-label="Lọc tài nguyên miễn phí"
-            className="liquid-glass-subtle inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
+            className="liquid-glass-subtle no-scrollbar inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
           >
             {KIND_TABS.map((tab) => {
               const active = kind === tab.id;
@@ -158,91 +158,87 @@ export function ResourcesSection({ resources, onSelectResource }: ResourcesSecti
           </button>
         </div>
       ) : (
-        <motion.div layout className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <AnimatePresence mode="popLayout">
-            {filtered.map((item) => {
-              const Icon = item.kind === 'skill' ? Sparkles : BookOpen;
-              const isCopied = copiedId === item.id;
-              return (
-                <motion.div
-                  key={item.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.98 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {filtered.map((item) => {
+            const Icon = item.kind === 'skill' ? Sparkles : BookOpen;
+            const isCopied = copiedId === item.id;
+            return (
+              <motion.div
+                key={`${kind}-${item.id}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <LiquidCard
+                  onClick={() => {
+                    play('open');
+                    onSelectResource(item);
+                  }}
+                  ariaLabel={`Xem chi tiết ${item.title}`}
+                  className="h-full p-5 sm:p-6"
                 >
-                  <LiquidCard
-                    onClick={() => {
-                      play('open');
-                      onSelectResource(item);
-                    }}
-                    ariaLabel={`Xem chi tiết ${item.title}`}
-                    className="h-full p-5 sm:p-6"
-                  >
-                    <div className="flex h-full flex-col gap-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-skyaccent-soft/25 bg-skyaccent/10 px-2.5 py-0.5 text-[11px] font-medium text-skyaccent-soft">
-                            <Icon className="h-3 w-3" aria-hidden="true" />
-                            Miễn phí
-                          </span>
-                          <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[11px] text-ink-secondary">
-                            {item.tag}
-                          </span>
-                          <span className="font-mono text-[10px] text-ink-muted">
-                            {item.format}
-                          </span>
-                        </div>
-
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-ink-muted transition-colors group-hover:border-skyaccent-soft/30 group-hover:text-skyaccent">
-                          <ArrowUpRight
-                            className="h-4 w-4 transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                            aria-hidden="true"
-                          />
+                  <div className="flex h-full flex-col gap-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-skyaccent-soft/25 bg-skyaccent/10 px-2.5 py-0.5 text-[11px] font-medium text-skyaccent-soft">
+                          <Icon className="h-3 w-3" aria-hidden="true" />
+                          Miễn phí
+                        </span>
+                        <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[11px] text-ink-secondary">
+                          {item.tag}
+                        </span>
+                        <span className="font-mono text-[10px] text-ink-muted">
+                          {item.format}
                         </span>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <h3 className="text-lg font-semibold tracking-tight text-ink-primary">
-                          {item.title}
-                        </h3>
-                        <p className="text-sm leading-relaxed text-ink-secondary">
-                          {item.summary}
-                        </p>
-                      </div>
-
-                      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3.5">
-                        <span className="text-xs font-medium text-skyaccent-soft">
-                          Xem nội dung chi tiết
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={(e) => void handleQuickCopy(e, item)}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/30 hover:text-ink-primary"
-                          aria-label={`Sao chép nhanh ${item.title}`}
-                        >
-                          {isCopied ? (
-                            <>
-                              <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                              <span>Đã chép</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Chép nhanh</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-ink-muted transition-colors group-hover:border-skyaccent-soft/30 group-hover:text-skyaccent">
+                        <ArrowUpRight
+                          className="h-4 w-4 transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </span>
                     </div>
-                  </LiquidCard>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </motion.div>
+
+                    <div className="space-y-1.5">
+                      <h3 className="text-lg font-semibold tracking-tight text-ink-primary">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-ink-secondary">
+                        {item.summary}
+                      </p>
+                    </div>
+
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3.5">
+                      <span className="text-xs font-medium text-skyaccent-soft">
+                        Xem nội dung chi tiết
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={(e) => void handleQuickCopy(e, item)}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/30 hover:text-ink-primary"
+                        aria-label={`Sao chép nhanh ${item.title}`}
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                            <span>Đã chép</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Chép nhanh</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </LiquidCard>
+              </motion.div>
+            );
+          })}
+        </div>
       )}
     </section>
   );

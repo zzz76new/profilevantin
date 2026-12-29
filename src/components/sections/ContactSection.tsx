@@ -137,7 +137,7 @@ export function ContactSection() {
   return (
     <section
       id="contact"
-      className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
+      className="cv-section mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
     >
       <div className="mb-10 space-y-2.5">
         <h2
@@ -156,7 +156,6 @@ export function ContactSection() {
         <LiquidCard interactiveTilt={false} className="p-6 sm:p-8 lg:col-span-7">
           <form action="/api/contact" method="post" onSubmit={handleSubmit} noValidate
             aria-busy={status === 'submitting'} className="space-y-5">
-            <noscript>Bật JavaScript để gửi tin hoặc chọn một kênh trực tiếp.</noscript>
             {/* Honeypot ẩn chống bot */}
             <div className="hp-field" aria-hidden="true">
               <label htmlFor="contact-website">Website</label>

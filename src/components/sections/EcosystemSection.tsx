@@ -560,7 +560,7 @@ export function EcosystemSection({
   return (
     <section
       id="ecosystem"
-      className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
+      className="cv-section mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
     >
       <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div className="space-y-2.5">
@@ -579,7 +579,7 @@ export function EcosystemSection({
         <div
           role="tablist"
           aria-label="Lọc dự án trong hệ sinh thái"
-          className="liquid-glass-subtle inline-flex w-fit rounded-full p-1"
+          className="liquid-glass-subtle no-scrollbar inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
         >
           {FILTER_TABS.map((tab) => {
             const active = filter === tab.id;
@@ -594,7 +594,7 @@ export function EcosystemSection({
                   play('switch');
                 }}
                 className={cn(
-                  'relative min-h-[40px] rounded-full px-4 text-xs font-medium transition-colors sm:text-[13px]',
+                  'relative min-h-[40px] shrink-0 rounded-full px-4 text-xs font-medium transition-colors sm:text-[13px]',
                   active ? 'text-ink-primary' : 'text-ink-secondary hover:text-ink-primary'
                 )}
               >
@@ -613,52 +613,48 @@ export function EcosystemSection({
         </div>
       </div>
 
-      {/* 12-column responsive Bento Grid */}
-      <motion.div layout className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <AnimatePresence mode="popLayout">
-          {filtered.map((project) => {
-            const spanClass =
-              project.previewType === 'showcase'
-                ? 'lg:col-span-7'
-                : project.previewType === 'tiktok-stack'
-                  ? 'lg:col-span-5'
-                  : 'lg:col-span-6';
+      {/* 12-column responsive Bento Grid (zero layout-thrashing during scroll/filter) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {filtered.map((project) => {
+          const spanClass =
+            project.previewType === 'showcase'
+              ? 'lg:col-span-7'
+              : project.previewType === 'tiktok-stack'
+                ? 'lg:col-span-5'
+                : 'lg:col-span-6';
 
-            return (
-              <motion.div
-                key={project.id}
-                layout
-                initial={{ opacity: 0, scale: 0.97 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.97 }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                className={spanClass}
-              >
-                {project.previewType === 'showcase' ? (
-                  <ZzzStreamCard
-                    project={project}
-                    mediaList={media.previews[project.id] ?? []}
-                    serviceStatus={serviceStatus}
-                    refreshing={refreshingStatus}
-                    onRefreshStatus={onRefreshStatus}
-                  />
-                ) : project.previewType === 'tiktok-stack' ? (
-                  <TikTokFanCard
-                    project={project}
-                    mediaList={media.previews[project.id] ?? []}
-                  />
-                ) : (
-                  <ComingSoonBlueprintCard
-                    project={project}
-                    mediaSrc={media.previews[project.id]?.[0] ?? null}
-                    onSelect={onSelectProject}
-                  />
-                )}
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
-      </motion.div>
+          return (
+            <motion.div
+              key={`${filter}-${project.id}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className={spanClass}
+            >
+              {project.previewType === 'showcase' ? (
+                <ZzzStreamCard
+                  project={project}
+                  mediaList={media.previews[project.id] ?? []}
+                  serviceStatus={serviceStatus}
+                  refreshing={refreshingStatus}
+                  onRefreshStatus={onRefreshStatus}
+                />
+              ) : project.previewType === 'tiktok-stack' ? (
+                <TikTokFanCard
+                  project={project}
+                  mediaList={media.previews[project.id] ?? []}
+                />
+              ) : (
+                <ComingSoonBlueprintCard
+                  project={project}
+                  mediaSrc={media.previews[project.id]?.[0] ?? null}
+                  onSelect={onSelectProject}
+                />
+              )}
+            </motion.div>
+          );
+        })}
+      </div>
     </section>
   );
 }

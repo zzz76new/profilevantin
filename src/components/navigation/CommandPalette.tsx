@@ -23,6 +23,7 @@ import {
 import { OWNER_PROFILE, type EcosystemProject } from '@/data/ecosystem';
 import { TELEGRAM_STORE_CONTACT } from '@/data/catalog';
 import { useSound } from '@/components/providers/SoundProvider';
+import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
 import type { NavSectionId } from '@/components/navigation/AdaptiveNavbar';
 import { cn } from '@/lib/utils';
 
@@ -58,6 +59,13 @@ export function CommandPalette({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const { enabled, toggleSound, play } = useSound();
+  const { lockScroll, unlockScroll } = useSmoothScroll();
+
+  useEffect(() => {
+    if (!open) return;
+    lockScroll();
+    return () => unlockScroll();
+  }, [open, lockScroll, unlockScroll]);
 
   const actions = useMemo<CommandAction[]>(() => {
     const comingSoonActions: CommandAction[] = projects
@@ -375,7 +383,7 @@ export function CommandPalette({
               </button>
             </div>
 
-            <div className="max-h-[58svh] overflow-y-auto p-2">
+            <div data-lenis-prevent className="max-h-[58svh] overflow-y-auto overscroll-contain p-2">
               {grouped.length === 0 ? (
                 <div className="px-4 py-10 text-center text-sm text-ink-muted">
                   Không tìm thấy lệnh phù hợp với &ldquo;{query}&rdquo;.

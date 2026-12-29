@@ -60,6 +60,9 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  other: {
+    google: 'notranslate',
+  },
 };
 
 export const viewport: Viewport = {
@@ -76,8 +79,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}>
-      <body className="bg-obsidian font-sans text-ink-primary antialiased selection:bg-skyaccent/25 selection:text-ink-primary">
+    <html
+      lang="vi"
+      translate="no"
+      suppressHydrationWarning
+      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="relative bg-obsidian font-sans text-ink-primary antialiased selection:bg-skyaccent/25 selection:text-ink-primary">
         <div className="ambient-canopy" aria-hidden="true" />
         <div className="film-grain" aria-hidden="true" />
         <SoundProvider>

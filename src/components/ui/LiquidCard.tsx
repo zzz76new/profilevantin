@@ -17,24 +17,17 @@ interface LiquidCardProps {
 }
 
 /**
- * Interactive Liquid Glass Card:
- * - Desktop (`(hover: hover) and (pointer: fine)`): 3D micro-tilt tối đa 2.5deg,
- *   specular glare trắng-xanh da trời dịu (opacity ~0.09) bám chuột & hairline border sáng theo góc con trỏ.
- * - Mobile: tắt hoàn toàn tilt & mouse glare, dùng whileTap đàn hồi + lóe viền mảnh.
+ * Tách riêng đường render nhẹ cho Mobile / non-tilt (không khởi tạo MotionValue & Spring thừa),
+ * giúp loại bỏ hoàn toàn overhead React/Framer Motion khi cuộn qua nhiều thẻ trên điện thoại.
  */
-export function LiquidCard({
+function DesktopTiltLiquidCard({
   children,
   className,
   onClick,
   ariaLabel,
-  interactiveTilt = true,
-  delay = 0,
-}: LiquidCardProps) {
+}: Omit<LiquidCardProps, 'interactiveTilt' | 'delay'>) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const isFine = useFinePointer();
-  const reduced = useReducedMotion();
   const { play } = useSound();
-  const [touchFlash, setTouchFlash] = useState(false);
 
   const rotateXRaw = useMotionValue(0);
   const rotateYRaw = useMotionValue(0);
@@ -42,67 +35,46 @@ export function LiquidCard({
   const glareY = useMotionValue(50);
   const glareOpacityRaw = useMotionValue(0);
 
-  const springCfg = { stiffness: 260, damping: 24, mass: 0.45 };
+  const springCfg = { stiffness: 280, damping: 26, mass: 0.4 };
   const rotateX = useSpring(rotateXRaw, springCfg);
   const rotateY = useSpring(rotateYRaw, springCfg);
-  const glareOpacity = useSpring(glareOpacityRaw, { stiffness: 220, damping: 26 });
+  const glareOpacity = useSpring(glareOpacityRaw, { stiffness: 240, damping: 28 });
 
-  const glareBg = useMotionTemplate`radial-gradient(420px circle at ${glareX}% ${glareY}%, rgba(186, 230, 253, 0.11), rgba(255, 255, 255, 0.03) 42%, transparent 72%)`;
-  const rimGlowBg = useMotionTemplate`radial-gradient(280px circle at ${glareX}% ${glareY}%, rgba(186, 230, 253, 0.34), rgba(255, 255, 255, 0.08) 45%, transparent 75%)`;
-
-  const enableDesktopFx = interactiveTilt && isFine && !reduced;
+  const glareBg = useMotionTemplate`radial-gradient(380px circle at ${glareX}% ${glareY}%, rgba(186, 230, 253, 0.10), rgba(255, 255, 255, 0.025) 42%, transparent 72%)`;
+  const rimGlowBg = useMotionTemplate`radial-gradient(260px circle at ${glareX}% ${glareY}%, rgba(186, 230, 253, 0.30), rgba(255, 255, 255, 0.06) 45%, transparent 75%)`;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!enableDesktopFx || !ref.current) return;
+    if (!ref.current) return;
     const rect = ref.current.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
     const px = (e.clientX - rect.left) / rect.width;
     const py = (e.clientY - rect.top) / rect.height;
 
-    rotateXRaw.set((0.5 - py) * 5); // max ±2.5deg
-    rotateYRaw.set((px - 0.5) * 5); // max ±2.5deg
+    rotateXRaw.set((0.5 - py) * 4.4); // max ±2.2deg
+    rotateYRaw.set((px - 0.5) * 4.4); // max ±2.2deg
     glareX.set(px * 100);
     glareY.set(py * 100);
     glareOpacityRaw.set(1);
-
-    ref.current.style.setProperty('--px', `${(px - 0.5).toFixed(3)}`);
-    ref.current.style.setProperty('--py', `${(py - 0.5).toFixed(3)}`);
   };
 
   const handleMouseEnter = () => {
-    if (isFine) play('hover');
-    if (enableDesktopFx) {
-      glareOpacityRaw.set(1);
-    }
+    play('hover');
+    glareOpacityRaw.set(1);
   };
 
   const handleMouseLeave = () => {
     rotateXRaw.set(0);
     rotateYRaw.set(0);
     glareOpacityRaw.set(0);
-    if (ref.current) {
-      ref.current.style.setProperty('--px', '0');
-      ref.current.style.setProperty('--py', '0');
-    }
-  };
-
-  const handleTouchStart = () => {
-    if (isFine) return;
-    setTouchFlash(true);
-    window.setTimeout(() => setTouchFlash(false), 260);
   };
 
   return (
     <motion.div
       ref={ref}
-      layout
-      initial={reduced ? false : { y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.42, delay, ease: [0.22, 1, 0.36, 1] }}
-      whileTap={!reduced ? { scale: 0.985 } : undefined}
+      whileTap={{ scale: 0.99 }}
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      onTouchStart={handleTouchStart}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
@@ -117,48 +89,90 @@ export function LiquidCard({
             }
           : undefined
       }
-      style={
-        enableDesktopFx
-          ? {
-              rotateX,
-              rotateY,
-              transformPerspective: 1000,
-              transformStyle: 'preserve-3d',
-            }
-          : undefined
-      }
+      style={{
+        rotateX,
+        rotateY,
+        transformPerspective: 1000,
+      }}
       className={cn(
-        'liquid-glass specular-rim group relative overflow-hidden rounded-[22px] transition-colors duration-300',
-        touchFlash && 'border-skyaccent-soft/30',
+        'liquid-glass specular-rim group relative overflow-hidden rounded-[22px] transition-colors duration-200',
         onClick && 'cursor-pointer',
         className
       )}
     >
-      {/* Dynamic specular glare layer (desktop fine pointer only) */}
-      {enableDesktopFx && (
-        <>
-          <motion.div
-            aria-hidden="true"
-            style={{ background: glareBg, opacity: glareOpacity }}
-            className="pointer-events-none absolute inset-0 z-10 rounded-[inherit]"
-          />
-          <motion.div
-            aria-hidden="true"
-            style={{
-              background: rimGlowBg,
-              opacity: glareOpacity,
-              padding: '1px',
-              WebkitMask:
-                'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-              WebkitMaskComposite: 'xor',
-              maskComposite: 'exclude',
-            }}
-            className="pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
-          />
-        </>
-      )}
-
+      <motion.div
+        aria-hidden="true"
+        style={{ background: glareBg, opacity: glareOpacity }}
+        className="pointer-events-none absolute inset-0 z-10 rounded-[inherit]"
+      />
+      <motion.div
+        aria-hidden="true"
+        style={{
+          background: rimGlowBg,
+          opacity: glareOpacity,
+          padding: '1px',
+          WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
+          WebkitMaskComposite: 'xor',
+          maskComposite: 'exclude',
+        }}
+        className="pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
+      />
       <div className="relative z-10 h-full w-full">{children}</div>
     </motion.div>
+  );
+}
+
+export function LiquidCard({
+  children,
+  className,
+  onClick,
+  ariaLabel,
+  interactiveTilt = true,
+}: LiquidCardProps) {
+  const isFine = useFinePointer();
+  const reduced = useReducedMotion();
+  const [touchFlash, setTouchFlash] = useState(false);
+
+  if (interactiveTilt && isFine && !reduced) {
+    return (
+      <DesktopTiltLiquidCard className={className} onClick={onClick} ariaLabel={ariaLabel}>
+        {children}
+      </DesktopTiltLiquidCard>
+    );
+  }
+
+  return (
+    <div
+      onTouchStart={
+        onClick
+          ? () => {
+              setTouchFlash(true);
+              window.setTimeout(() => setTouchFlash(false), 220);
+            }
+          : undefined
+      }
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={ariaLabel}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
+      className={cn(
+        'liquid-glass specular-rim group relative overflow-hidden rounded-[22px] transition-transform duration-150 ease-optical',
+        onClick && 'cursor-pointer active:scale-[0.985]',
+        touchFlash && 'border-skyaccent-soft/30',
+        className
+      )}
+    >
+      <div className="relative z-10 h-full w-full">{children}</div>
+    </div>
   );
 }

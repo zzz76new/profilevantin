@@ -6,8 +6,8 @@ import type { EcosystemProject } from '@/data/ecosystem';
 import type { AccountOffer, FreeResource } from '@/data/catalog';
 import type { ServiceStatusPayload } from '@/lib/status-service';
 import type { ResolvedMediaMap } from '@/lib/assets';
-import { ensureGsapRegistered, gsap } from '@/lib/gsap';
 import { useSound } from '@/components/providers/SoundProvider';
+import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
 import { CinematicIntro } from '@/components/intro/CinematicIntro';
 import { ReadingProgress } from '@/components/ui/ReadingProgress';
 import { AdaptiveNavbar, type NavSectionId } from '@/components/navigation/AdaptiveNavbar';
@@ -50,6 +50,7 @@ export function ProfileHubClient({
   const [serviceStatus, setServiceStatus] = useState<ServiceStatusPayload | null>(initialStatus);
   const [refreshingStatus, setRefreshingStatus] = useState(false);
   const { play } = useSound();
+  const { scrollToElement } = useSmoothScroll();
 
   const handleIntroComplete = useCallback(() => {
     setIntroDone(true);
@@ -60,16 +61,18 @@ export function ProfileHubClient({
     setReplayTrigger((n) => n + 1);
   }, []);
 
-  const navigateTo = useCallback((id: NavSectionId) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    ensureGsapRegistered();
-    gsap.to(window, {
-      duration: 0.75,
-      scrollTo: { y: el, offsetY: id === 'hero' ? 0 : 72 },
-      ease: 'power3.inOut',
-    });
-  }, []);
+  const navigateTo = useCallback(
+    (id: NavSectionId) => {
+      if (id === 'hero') {
+        scrollToElement(0, 0);
+        return;
+      }
+      const el = document.getElementById(id);
+      if (!el) return;
+      scrollToElement(el, -72);
+    },
+    [scrollToElement]
+  );
 
   const refreshStatus = useCallback(async () => {
     setRefreshingStatus(true);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Send, Copy, Check, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import {
   TELEGRAM_STORE_CONTACT,
@@ -50,7 +50,7 @@ export function AccountStoreSection({ offers }: AccountStoreSectionProps) {
   return (
     <section
       id="store"
-      className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
+      className="cv-section mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
     >
       <div className="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div className="space-y-2.5">
@@ -69,7 +69,7 @@ export function AccountStoreSection({ offers }: AccountStoreSectionProps) {
         <div
           role="tablist"
           aria-label="Lọc danh mục tài khoản"
-          className="liquid-glass-subtle inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
+          className="liquid-glass-subtle no-scrollbar inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
         >
           {STORE_TABS.map((tab) => {
             const active = category === tab.id;
@@ -146,78 +146,74 @@ export function AccountStoreSection({ offers }: AccountStoreSectionProps) {
       </div>
 
       {/* Responsive offers grid */}
-      <motion.div layout className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-        <AnimatePresence mode="popLayout">
-          {filtered.map((offer) => (
-            <motion.div
-              key={offer.id}
-              layout
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <LiquidCard className="h-full p-5 sm:p-6">
-                <div className="flex h-full flex-col gap-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary">
-                      <span
-                        className={cn(
-                          'h-1.5 w-1.5 rounded-full',
-                          offer.status === 'available' ? 'bg-skyaccent' : 'bg-white/45'
-                        )}
-                        aria-hidden="true"
-                      />
-                      {offer.statusLabel}
-                    </span>
-                    <span className="text-[11px] text-ink-muted">{offer.categoryLabel}</span>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <h3 className="text-lg font-semibold tracking-tight text-ink-primary">
-                      {offer.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-ink-secondary">{offer.summary}</p>
-                  </div>
-
-                  <ul className="space-y-1.5 text-xs text-ink-secondary">
-                    {offer.perks.map((perk) => (
-                      <li key={perk} className="flex items-start gap-2">
-                        <CheckCircle2
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-skyaccent/80"
-                          aria-hidden="true"
-                        />
-                        <span>{perk}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-auto space-y-3 border-t border-white/[0.06] pt-4">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-ink-muted">Mức giá</span>
-                      <span className="font-medium text-ink-primary">{offer.priceNote}</span>
-                    </div>
-
-                    <a
-                      href={buildTelegramOrderUrl(offer.telegramPrefill)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => play('click')}
-                      className="group/btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-skyaccent-soft/25 bg-skyaccent/10 px-4 text-xs font-semibold text-skyaccent-soft transition-colors hover:bg-skyaccent hover:text-[#09090b]"
-                    >
-                      <span>Nhắn {TELEGRAM_STORE_CONTACT.handle}</span>
-                      <ArrowUpRight
-                        className="h-3.5 w-3.5 transition-transform duration-300 ease-optical group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5"
-                        aria-hidden="true"
-                      />
-                    </a>
-                  </div>
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((offer) => (
+          <motion.div
+            key={`${category}-${offer.id}`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <LiquidCard className="h-full p-5 sm:p-6">
+              <div className="flex h-full flex-col gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary">
+                    <span
+                      className={cn(
+                        'h-1.5 w-1.5 rounded-full',
+                        offer.status === 'available' ? 'bg-skyaccent' : 'bg-white/45'
+                      )}
+                      aria-hidden="true"
+                    />
+                    {offer.statusLabel}
+                  </span>
+                  <span className="text-[11px] text-ink-muted">{offer.categoryLabel}</span>
                 </div>
-              </LiquidCard>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </motion.div>
+
+                <div className="space-y-1.5">
+                  <h3 className="text-lg font-semibold tracking-tight text-ink-primary">
+                    {offer.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-ink-secondary">{offer.summary}</p>
+                </div>
+
+                <ul className="space-y-1.5 text-xs text-ink-secondary">
+                  {offer.perks.map((perk) => (
+                    <li key={perk} className="flex items-start gap-2">
+                      <CheckCircle2
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-skyaccent/80"
+                        aria-hidden="true"
+                      />
+                      <span>{perk}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-auto space-y-3 border-t border-white/[0.06] pt-4">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-ink-muted">Mức giá</span>
+                    <span className="font-medium text-ink-primary">{offer.priceNote}</span>
+                  </div>
+
+                  <a
+                    href={buildTelegramOrderUrl(offer.telegramPrefill)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => play('click')}
+                    className="group/btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-skyaccent-soft/25 bg-skyaccent/10 px-4 text-xs font-semibold text-skyaccent-soft transition-colors hover:bg-skyaccent hover:text-[#09090b]"
+                  >
+                    <span>Nhắn {TELEGRAM_STORE_CONTACT.handle}</span>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 transition-transform duration-300 ease-optical group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </div>
+              </div>
+            </LiquidCard>
+          </motion.div>
+        ))}
+      </div>
     </section>
   );
 }

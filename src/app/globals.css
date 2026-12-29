@@ -14,12 +14,14 @@
   --text-primary: #fafafa;
   --text-secondary: #a1a1aa;
   --text-muted: #71717a;
-  --glass-blur: 20px;
+  --glass-card-blur: 10px;
+  --glass-dock-blur: 18px;
 }
 
 @media (max-width: 767px) {
   :root {
-    --glass-blur: 12px;
+    --glass-card-blur: 0px;
+    --glass-dock-blur: 14px;
   }
 }
 
@@ -31,6 +33,7 @@ html {
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -41,7 +44,12 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Browser surfaces themed to the obsidian + sky palette */
+/* Defer off-screen section paint/layout for buttery-smooth scrolling */
+.cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
+
 ::selection {
   background-color: rgba(125, 211, 252, 0.24);
   color: #fafafa;
@@ -70,59 +78,84 @@ body {
   outline-offset: 2px;
 }
 
-/* Subtle architectural ambient light at top edge (strictly muted sky, zero neon) */
+/* Subtle architectural ambient light at top edge (non-fixed GPU-friendly glow) */
 .ambient-canopy {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 920px;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(62% 38% at 50% -6%, rgba(186, 230, 253, 0.065) 0%, rgba(147, 197, 253, 0.02) 38%, transparent 72%),
-    radial-gradient(38% 30% at 86% 18%, rgba(125, 211, 252, 0.038) 0%, transparent 65%);
+    radial-gradient(62% 52% at 50% -8%, rgba(186, 230, 253, 0.068) 0%, rgba(147, 197, 253, 0.02) 40%, transparent 74%),
+    radial-gradient(38% 36% at 86% 24%, rgba(125, 211, 252, 0.036) 0%, transparent 66%);
 }
 
-/* Ultra-fine film grain texture (opacity 0.025) */
+/* Ultra-fine film grain texture (desktop only to keep mobile 120Hz scroll pristine) */
 .film-grain {
   position: fixed;
   inset: 0;
   z-index: 60;
   pointer-events: none;
-  opacity: 0.025;
+  opacity: 0.022;
   background-image: radial-gradient(rgba(255, 255, 255, 0.65) 0.55px, transparent 0.55px);
   background-size: 4px 4px;
 }
 
-/* Apple-grade Liquid Glass surface (neutral obsidian translucency + physical rim highlight) */
+@media (max-width: 767px) {
+  .film-grain {
+    display: none;
+  }
+}
+
+/* Apple-grade Liquid Glass for scrolling cards (GPU-optimized) */
 .liquid-glass {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.055) 0%,
-    rgba(255, 255, 255, 0.028) 100%
+    rgba(24, 24, 29, 0.78) 0%,
+    rgba(16, 16, 20, 0.72) 100%
   );
-  backdrop-filter: blur(var(--glass-blur)) saturate(130%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
     inset 0 1px 0 rgba(186, 230, 253, 0.14),
-    0 8px 32px rgba(0, 0, 0, 0.42);
+    0 8px 28px rgba(0, 0, 0, 0.38);
+  contain: layout style paint;
+}
+
+@media (min-width: 768px) {
+  .liquid-glass {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.052) 0%,
+      rgba(255, 255, 255, 0.026) 100%
+    );
+    backdrop-filter: blur(var(--glass-card-blur)) saturate(125%);
+    -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(125%);
+  }
 }
 
 .liquid-glass-subtle {
-  background: rgba(255, 255, 255, 0.032);
-  backdrop-filter: blur(var(--glass-blur)) saturate(120%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+  background: rgba(22, 22, 26, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.075);
   box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.1);
 }
 
+@media (min-width: 768px) {
+  .liquid-glass-subtle {
+    background: rgba(255, 255, 255, 0.034);
+    backdrop-filter: blur(var(--glass-card-blur)) saturate(120%);
+    -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(120%);
+  }
+}
+
+/* High-blur Liquid Glass reserved exclusively for floating chrome (Navbar, Dock, Modals) */
 .liquid-glass-dock {
-  background: rgba(17, 17, 19, 0.72);
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(17, 17, 20, 0.78);
+  backdrop-filter: blur(var(--glass-dock-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-dock-blur)) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.095);
   box-shadow:
     inset 0 1px 0 rgba(186, 230, 253, 0.16),
-    0 12px 40px rgba(0, 0, 0, 0.56);
+    0 12px 36px rgba(0, 0, 0, 0.54);
 }
 
 /* Specular rim overlay masking only the 1px border perimeter */
@@ -163,6 +196,7 @@ body {
 .marquee-track {
   display: flex;
   width: max-content;
+  will-change: transform;
   animation: marquee-scroll 34s linear infinite;
 }
 
@@ -196,7 +230,7 @@ body {
     transform: scale(1) translate3d(0, 0, 0);
   }
   100% {
-    transform: scale(1.06) translate3d(-0.6%, -0.6%, 0);
+    transform: scale(1.05) translate3d(-0.5%, -0.5%, 0);
   }
 }
 
@@ -204,7 +238,7 @@ body {
   animation: ken-burns-soft 4.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Live dot subtle pulse (zero neon halo) */
+/* Live dot subtle pulse */
 @keyframes live-pulse {
   0%, 100% {
     opacity: 0.95;
@@ -229,6 +263,15 @@ body {
   height: 1px !important;
   opacity: 0 !important;
   pointer-events: none !important;
+}
+
+/* Smooth hide scrollbar for horizontal filter bars on tiny screens */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

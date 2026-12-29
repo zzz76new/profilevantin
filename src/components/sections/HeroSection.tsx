@@ -44,13 +44,15 @@ export function HeroSection({
   const telemetryRef = useRef<HTMLSpanElement | null>(null);
   const primaryBtnRef = useRef<HTMLAnchorElement | null>(null);
   const [avatarHover, setAvatarHover] = useState(false);
+  const hasAnimatedRef = useRef(false);
   const isFine = useFinePointer();
   const reduced = useReducedMotion();
   const { play } = useSound();
 
-  // GSAP SplitText masked reveal + ScrambleText when intro finishes
+  // GSAP SplitText masked reveal + ScrambleText once when intro finishes
   useEffect(() => {
-    if (!introDone || !sectionRef.current || !headingRef.current) return;
+    if (!introDone || hasAnimatedRef.current || !sectionRef.current || !headingRef.current) return;
+    hasAnimatedRef.current = true;
     if (reduced) return;
 
     ensureGsapRegistered();

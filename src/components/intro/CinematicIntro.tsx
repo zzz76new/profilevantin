@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Volume2, ArrowRight } from 'lucide-react';
 import { ensureGsapRegistered, gsap } from '@/lib/gsap';
 import { useSound } from '@/components/providers/SoundProvider';
+import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
 
 const INTRO_SESSION_KEY = 'vt-intro-seen';
 
@@ -21,6 +22,13 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const finishedRef = useRef(false);
   const { unlockAndEnable, play } = useSound();
+  const { lockScroll, unlockScroll } = useSmoothScroll();
+
+  useEffect(() => {
+    if (!visible) return;
+    lockScroll();
+    return () => unlockScroll();
+  }, [visible, lockScroll, unlockScroll]);
 
   const finishIntro = useCallback(() => {
     if (finishedRef.current) return;

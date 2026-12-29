@@ -46,7 +46,7 @@ export function AboutCraftSection({ hardwareImageSrc }: AboutCraftSectionProps) 
     <section
       id="about"
       ref={sectionRef}
-      className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
+      className="cv-section mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
     >
       <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <h2

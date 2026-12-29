@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect } from 'react';
-import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
 import { X, CheckCircle2, Clock, CircleDashed, Calendar } from 'lucide-react';
 import type { EcosystemProject } from '@/data/ecosystem';
 import { BlueprintGraphic } from '@/components/ui/BlueprintGraphic';
 import { useSound } from '@/components/providers/SoundProvider';
+import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
+import { useFinePointer } from '@/hooks/useFinePointer';
 import { cn } from '@/lib/utils';
 
 interface ProjectRoadmapModalProps {
@@ -15,6 +17,9 @@ interface ProjectRoadmapModalProps {
 
 export function ProjectRoadmapModal({ project, onClose }: ProjectRoadmapModalProps) {
   const { play } = useSound();
+  const { lockScroll, unlockScroll } = useSmoothScroll();
+  const isFine = useFinePointer();
+  const dragControls = useDragControls();
 
   useEffect(() => {
     if (!project) return;
@@ -24,14 +29,13 @@ export function ProjectRoadmapModal({ project, onClose }: ProjectRoadmapModalPro
         onClose();
       }
     };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      unlockScroll();
       window.removeEventListener('keydown', onKey);
     };
-  }, [project, onClose, play]);
+  }, [project, onClose, play, lockScroll, unlockScroll]);
 
   const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (info.offset.y > 90 || info.velocity.y > 420) {
@@ -65,16 +69,25 @@ export function ProjectRoadmapModal({ project, onClose }: ProjectRoadmapModalPro
             initial={{ opacity: 0, y: 40, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 36, scale: 0.98 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            drag="y"
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            drag={isFine ? false : 'y'}
+            dragControls={dragControls}
+            dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.35 }}
             onDragEnd={handleDragEnd}
-            className="liquid-glass-dock specular-rim relative z-10 max-h-[88svh] w-full max-w-xl overflow-y-auto rounded-t-[26px] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:rounded-[24px] md:pb-6"
+            data-lenis-prevent
+            className="liquid-glass-dock specular-rim relative z-10 max-h-[88svh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-t-[26px] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:rounded-[24px] md:pb-6"
           >
-            {/* Mobile bottom-sheet handle */}
-            <div className="flex justify-center pt-3 md:hidden" aria-hidden="true">
-              <span className="h-1 w-10 rounded-full bg-white/20" />
+            {/* Mobile bottom-sheet drag handle (only handle initiates drag so inner scrolling stays 100% native) */}
+            <div
+              onPointerDown={(e) => {
+                if (!isFine) dragControls.start(e);
+              }}
+              className="flex cursor-grab touch-none justify-center py-3 active:cursor-grabbing md:hidden"
+              aria-hidden="true"
+            >
+              <span className="h-1 w-10 rounded-full bg-white/25" />
             </div>
 
             <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] px-6 pb-4 pt-5">

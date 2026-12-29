@@ -263,11 +263,14 @@ export function SiliconMonolith3D() {
     const height = Math.max(container.clientHeight, 280);
 
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     renderer.setClearColor(0x000000, 0);
+    if (!isMobile) {
+      renderer.transmissionResolutionScale = 0.5;
+    }
 
     container.appendChild(renderer.domElement);
 
@@ -381,21 +384,33 @@ export function SiliconMonolith3D() {
     monolith.add(pinsGroup);
 
     // 5. Floating Apple-grade Optical Liquid Glass Lens Plate
+    // Mobile skips heavy extra transmission render pass to keep native 120Hz scrolling buttery smooth.
     const glassGeo = new THREE.BoxGeometry(2.58, 0.12, 2.58);
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xf0f9ff,
-      metalness: 0.02,
-      roughness: 0.06,
-      transmission: 0.86,
-      ior: 1.48,
-      thickness: 0.72,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
-      transparent: true,
-      opacity: 0.96,
-      attenuationColor: new THREE.Color(0xbae6fd),
-      attenuationDistance: 2.8,
-    });
+    const glassMat = isMobile
+      ? new THREE.MeshPhysicalMaterial({
+          color: 0xe0f2fe,
+          metalness: 0.05,
+          roughness: 0.07,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.05,
+          reflectivity: 0.9,
+          transparent: true,
+          opacity: 0.34,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: 0xf0f9ff,
+          metalness: 0.02,
+          roughness: 0.06,
+          transmission: 0.84,
+          ior: 1.48,
+          thickness: 0.68,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          transparent: true,
+          opacity: 0.96,
+          attenuationColor: new THREE.Color(0xbae6fd),
+          attenuationDistance: 2.8,
+        });
     const glassPlate = new THREE.Mesh(glassGeo, glassMat);
     glassPlate.position.y = 0.24;
     monolith.add(glassPlate);
@@ -488,7 +503,7 @@ export function SiliconMonolith3D() {
 
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches[0]) {
-        e.preventDefault();
+        // Không gọi preventDefault() để người dùng vuốt dọc trên khối 3D vẫn cuộn trang mượt 100%
         setFromClientXY(e.touches[0].clientX, e.touches[0].clientY);
       }
     };
@@ -504,12 +519,13 @@ export function SiliconMonolith3D() {
 
     const canvas = renderer.domElement;
     canvas.style.cursor = 'pointer';
+    canvas.style.touchAction = 'pan-y';
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'Mô hình 3D vi mạch silicon và kính lỏng — chạm để xoay nhẹ');
-    canvas.addEventListener('mousemove', onMouseMove);
-    canvas.addEventListener('mouseleave', onMouseLeave);
+    canvas.addEventListener('mousemove', onMouseMove, { passive: true });
+    canvas.addEventListener('mouseleave', onMouseLeave, { passive: true });
     canvas.addEventListener('touchstart', onTouchStart, { passive: true });
-    canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+    canvas.addEventListener('touchmove', onTouchMove, { passive: true });
     canvas.addEventListener('touchend', onTouchEnd, { passive: true });
     canvas.addEventListener('click', onClick);
 
