@@ -86,6 +86,8 @@ export function ProfileHubClient({
           onJumpToEcosystem={jumpToEcosystem}
         />
 
+        <AboutCraftSection />
+
         <EcosystemSection
           projects={initialProjects}
           media={media}
@@ -99,7 +101,6 @@ export function ProfileHubClient({
           resourceCount={resourceCount}
         />
 
-        <AboutCraftSection />
         <ContactSection />
       </SiteShell>
 

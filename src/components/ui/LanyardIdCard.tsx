@@ -126,9 +126,9 @@ export function LanyardIdCard() {
     if (!p.active || p.pointerId !== e.pointerId) return;
     const rawX = e.clientX - p.startX;
     const rawY = e.clientY - p.startY;
-    // Clamp đàn hồi tự nhiên giống dây đeo thật
-    p.targetX = Math.max(-56, Math.min(56, rawX * 0.72));
-    p.targetY = Math.max(-24, Math.min(46, rawY * 0.65));
+    // Clamp đàn hồi tự nhiên giống dây đeo thật (mở rộng nhẹ để kéo đã tay hơn)
+    p.targetX = Math.max(-68, Math.min(68, rawX * 0.78));
+    p.targetY = Math.max(-28, Math.min(54, rawY * 0.72));
     wakePhysics();
   };
 
@@ -145,7 +145,7 @@ export function LanyardIdCard() {
   };
 
   return (
-    <div className="liquid-glass specular-rim relative flex h-full min-h-[340px] flex-col items-center justify-between overflow-hidden rounded-[22px] px-4 pb-5 pt-0">
+    <div className="liquid-glass specular-rim relative flex h-full min-h-[385px] flex-col items-center justify-between overflow-hidden rounded-[22px] px-4 pb-6 pt-0 sm:min-h-[410px]">
       {/* Subtle engineering grid backdrop */}
       <div
         aria-hidden="true"
@@ -159,14 +159,14 @@ export function LanyardIdCard() {
       />
 
       {/* Top anchor + dynamic lanyard strap SVG */}
-      <div className="relative flex w-full max-w-[260px] flex-col items-center">
+      <div className="relative flex w-full max-w-[320px] flex-col items-center">
         <div
           aria-hidden="true"
-          className="z-10 h-2.5 w-14 rounded-b-lg border-x border-b border-white/20 bg-surface-3"
+          className="z-10 h-3 w-16 rounded-b-lg border-x border-b border-white/20 bg-surface-3"
         />
         <svg
           viewBox="0 0 260 66"
-          className="pointer-events-none -mt-1 h-[62px] w-[260px] overflow-visible"
+          className="pointer-events-none -mt-1 h-[68px] w-[260px] overflow-visible"
           aria-hidden="true"
         >
           <path
@@ -174,7 +174,7 @@ export function LanyardIdCard() {
             d="M 130 0 Q 130 28 130 58"
             fill="none"
             stroke="rgba(186, 230, 253, 0.45)"
-            strokeWidth="12"
+            strokeWidth="13"
             strokeLinecap="round"
           />
           <path
@@ -184,36 +184,36 @@ export function LanyardIdCard() {
           />
         </svg>
 
-        {/* Draggable Lanyard Card */}
+        {/* Draggable Lanyard Card — larger, bolder, still fits cleanly on 360px mobile */}
         <div
           ref={cardWrapRef}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
-          style={{ transformOrigin: '50% -20px', perspective: '900px' }}
+          style={{ transformOrigin: '50% -24px', perspective: '900px' }}
           className={cn(
-            'relative -mt-3 w-[236px] select-none touch-none rounded-[20px] border border-white/15 bg-gradient-to-b from-[#1a1b22] via-[#121318] to-[#0c0d11] p-4 shadow-[0_14px_34px_rgba(0,0,0,0.55)]',
+            'relative -mt-3 w-full max-w-[292px] select-none touch-none rounded-[22px] border border-white/15 bg-gradient-to-b from-[#1a1b22] via-[#121318] to-[#0c0d11] p-5 shadow-[0_16px_38px_rgba(0,0,0,0.58)] sm:max-w-[310px] sm:p-6',
             dragging ? 'cursor-grabbing border-skyaccent-soft/45' : 'cursor-grab hover:border-skyaccent-soft/35'
           )}
         >
           {/* Metal clasp & punch hole */}
-          <div className="mb-3 flex flex-col items-center">
+          <div className="mb-4 flex flex-col items-center">
             <span
               aria-hidden="true"
-              className="-mt-6 mb-2 h-4 w-7 rounded-md border border-skyaccent-soft/40 bg-[#1c202a]"
+              className="-mt-7 mb-2.5 h-5 w-8 rounded-md border border-skyaccent-soft/40 bg-[#1c202a]"
             />
             <span
               aria-hidden="true"
-              className="h-1.5 w-9 rounded-full bg-black/75 ring-1 ring-white/15"
+              className="h-2 w-11 rounded-full bg-black/75 ring-1 ring-white/15"
             />
           </div>
 
           {!flipped ? (
             /* Front of ID Badge */
-            <div className="space-y-3.5">
+            <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] font-medium tracking-wider text-skyaccent-soft">
+                <span className="font-mono text-xs font-medium tracking-wider text-skyaccent-soft">
                   ID · VT-2026
                 </span>
                 <button
@@ -223,29 +223,29 @@ export function LanyardIdCard() {
                     play('switch');
                   }}
                   aria-label="Lật mặt sau thẻ cá nhân"
-                  className="inline-flex h-7 items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2 text-[11px] text-ink-secondary transition-colors hover:border-skyaccent-soft/40 hover:text-ink-primary"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/40 hover:text-ink-primary"
                 >
-                  <RotateCw className="h-3 w-3" aria-hidden="true" />
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Lật</span>
                 </button>
               </div>
 
-              <div className="flex items-center gap-3">
-                <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-skyaccent-soft/40 bg-white">
+              <div className="flex items-center gap-4">
+                <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-skyaccent-soft/40 bg-white sm:h-[72px] sm:w-[72px]">
                   <Image
                     src="/avatar.jpg"
                     alt="Tín Aka Dev"
                     fill
-                    sizes="56px"
+                    sizes="72px"
                     className="object-cover"
                   />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink-primary">
+                  <p className="truncate text-base font-semibold text-ink-primary">
                     {OWNER_PROFILE.fullName}
                   </p>
-                  <p className="truncate text-xs text-ink-secondary">Vi mạch · Điện tử</p>
-                  <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-skyaccent-soft/30 bg-skyaccent/10 px-2 py-0.5 font-mono text-[10px] text-skyaccent-soft">
+                  <p className="truncate text-xs text-ink-secondary sm:text-sm">Vi mạch · Điện tử</p>
+                  <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-skyaccent-soft/30 bg-skyaccent/10 px-2.5 py-0.5 font-mono text-[11px] text-skyaccent-soft">
                     <span className="h-1.5 w-1.5 rounded-full bg-skyaccent" aria-hidden="true" />
                     Newbie
                   </span>
@@ -253,10 +253,10 @@ export function LanyardIdCard() {
               </div>
 
               {/* Minimal IC contact chip + barcode */}
-              <div className="flex items-center justify-between border-t border-white/10 pt-3">
+              <div className="flex items-center justify-between border-t border-white/10 pt-4">
                 <div
                   aria-hidden="true"
-                  className="grid h-6 w-8 grid-cols-3 gap-0.5 rounded border border-skyaccent-soft/35 bg-skyaccent/10 p-1"
+                  className="grid h-7 w-9 grid-cols-3 gap-0.5 rounded border border-skyaccent-soft/35 bg-skyaccent/10 p-1"
                 >
                   <span className="rounded-[1px] bg-skyaccent-soft/60" />
                   <span className="rounded-[1px] bg-white/30" />
@@ -265,16 +265,16 @@ export function LanyardIdCard() {
                   <span className="rounded-[1px] bg-skyaccent-soft/80" />
                   <span className="rounded-[1px] bg-white/30" />
                 </div>
-                <span className="font-mono text-[11px] tracking-[0.2em] text-ink-muted">
+                <span className="font-mono text-xs tracking-[0.2em] text-ink-muted">
                   ||| || ||| |
                 </span>
               </div>
             </div>
           ) : (
             /* Back of ID Badge: Quick Verified Links */
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] font-medium text-skyaccent-soft">
+                <span className="font-mono text-xs font-medium text-skyaccent-soft">
                   VERIFIED LINKS
                 </span>
                 <button
@@ -284,14 +284,14 @@ export function LanyardIdCard() {
                     play('switch');
                   }}
                   aria-label="Quay lại mặt trước thẻ"
-                  className="inline-flex h-7 items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2 text-[11px] text-ink-secondary transition-colors hover:border-skyaccent-soft/40 hover:text-ink-primary"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/40 hover:text-ink-primary"
                 >
-                  <RotateCw className="h-3 w-3" aria-hidden="true" />
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Trước</span>
                 </button>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {[
                   { label: 'ZzzStream', href: OWNER_PROFILE.links.zzzstream },
                   { label: `TikTok ${OWNER_PROFILE.links.tiktokHandle}`, href: OWNER_PROFILE.links.tiktok },
@@ -303,10 +303,10 @@ export function LanyardIdCard() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => play('click')}
-                    className="flex min-h-[34px] items-center justify-between rounded-lg border border-white/12 bg-white/[0.04] px-2.5 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:text-skyaccent-soft"
+                    className="flex min-h-[40px] items-center justify-between rounded-xl border border-white/12 bg-white/[0.04] px-3 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:text-skyaccent-soft sm:text-sm"
                   >
                     <span className="truncate">{link.label}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                   </a>
                 ))}
               </div>
@@ -315,7 +315,7 @@ export function LanyardIdCard() {
         </div>
       </div>
 
-      <p className="relative z-10 mt-4 font-mono text-[11px] text-ink-muted">
+      <p className="relative z-10 mt-5 font-mono text-xs text-ink-muted">
         Kéo thẻ để thử đàn hồi · Bấm &ldquo;Lật&rdquo; xem liên kết
       </p>
     </div>
