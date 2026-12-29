@@ -25,11 +25,11 @@ const siteUrl = publicEnv.NEXT_PUBLIC_SITE_URL;
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: `${OWNER_PROFILE.fullName} — Profile & Ecosystem Hub`,
-    template: `%s | ${OWNER_PROFILE.displayName}`,
+    default: 'My Web Portfolio-ZZZ',
+    template: '%s | My Web Portfolio-ZZZ',
   },
   description: OWNER_PROFILE.summary,
-  applicationName: 'Profile Văn Tín',
+  applicationName: 'My Web Portfolio-ZZZ',
   keywords: [
     'Đinh Văn Tín',
     'Văn Tín',
@@ -44,13 +44,13 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'vi_VN',
     url: siteUrl,
-    siteName: `${OWNER_PROFILE.fullName} — Ecosystem Hub`,
-    title: `${OWNER_PROFILE.fullName} — Profile & Ecosystem Hub`,
+    siteName: 'My Web Portfolio-ZZZ',
+    title: 'My Web Portfolio-ZZZ',
     description: OWNER_PROFILE.summary,
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${OWNER_PROFILE.fullName} — Profile & Ecosystem Hub`,
+    title: 'My Web Portfolio-ZZZ',
     description: OWNER_PROFILE.summary,
   },
   alternates: {
