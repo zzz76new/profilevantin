@@ -1,8 +1,8 @@
 'use client';
 
+import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Volume2, ArrowRight } from 'lucide-react';
-import { ensureGsapRegistered, gsap } from '@/lib/gsap';
 import { useSound } from '@/components/providers/SoundProvider';
 import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
 
@@ -15,11 +15,9 @@ interface CinematicIntroProps {
 
 export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProps) {
   const [visible, setVisible] = useState(false);
-  const overlayRef = useRef<HTMLDivElement | null>(null);
-  const topShutterRef = useRef<HTMLDivElement | null>(null);
-  const bottomShutterRef = useRef<HTMLDivElement | null>(null);
-  const centerRef = useRef<HTMLDivElement | null>(null);
-  const timelineRef = useRef<gsap.core.Timeline | null>(null);
+  const [closing, setClosing] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const finishedRef = useRef(false);
   const { unlockAndEnable, play } = useSound();
   const { lockScroll, unlockScroll } = useSmoothScroll();
@@ -30,61 +28,42 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
     return () => unlockScroll();
   }, [visible, lockScroll, unlockScroll]);
 
+  const clearTimers = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
   const finishIntro = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
+    clearTimers();
     try {
       window.sessionStorage.setItem(INTRO_SESSION_KEY, '1');
     } catch {
       // ignore storage errors
     }
 
-    const tl = timelineRef.current;
-    if (tl) {
-      tl.kill();
-      timelineRef.current = null;
-    }
-
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || !overlayRef.current) {
+    if (reduce) {
       setVisible(false);
+      setClosing(false);
       onComplete();
       return;
     }
 
-    const exitTl = gsap.timeline({
-      onComplete: () => {
-        setVisible(false);
-        onComplete();
-      },
-    });
-
-    exitTl
-      .to(centerRef.current, {
-        autoAlpha: 0,
-        scale: 0.96,
-        duration: 0.24,
-        ease: 'power2.in',
-      })
-      .to(
-        topShutterRef.current,
-        {
-          yPercent: -102,
-          duration: 0.56,
-          ease: 'expo.inOut',
-        },
-        '-=0.05'
-      )
-      .to(
-        bottomShutterRef.current,
-        {
-          yPercent: 102,
-          duration: 0.56,
-          ease: 'expo.inOut',
-        },
-        '<'
-      );
-  }, [onComplete]);
+    setClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      setVisible(false);
+      setClosing(false);
+      onComplete();
+    }, 420);
+  }, [clearTimers, onComplete]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -106,13 +85,12 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
     }
 
     finishedRef.current = false;
+    setClosing(false);
     setVisible(true);
   }, [replayTrigger, onComplete]);
 
   useEffect(() => {
-    if (!visible || !overlayRef.current) return;
-
-    ensureGsapRegistered();
+    if (!visible) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
@@ -122,150 +100,79 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
     };
     window.addEventListener('keydown', onKeyDown);
 
-    const ctx = gsap.context(() => {
-      gsap.set(topShutterRef.current, { yPercent: 0 });
-      gsap.set(bottomShutterRef.current, { yPercent: 0 });
-      gsap.set(centerRef.current, { autoAlpha: 1, scale: 1 });
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          finishIntro();
-        },
-      });
-
-      tl.fromTo(
-        '.intro-trace',
-        { drawSVG: '0% 0%' },
-        {
-          drawSVG: '0% 100%',
-          duration: 0.72,
-          stagger: 0.05,
-          ease: 'power3.out',
-        },
-        0
-      )
-        .fromTo(
-          '.intro-ring',
-          { drawSVG: '0% 0%', rotation: -20, transformOrigin: '50% 50%' },
-          {
-            drawSVG: '0% 100%',
-            rotation: 0,
-            duration: 0.9,
-            ease: 'expo.out',
-          },
-          0.06
-        )
-        .fromTo(
-          '.intro-monogram',
-          { autoAlpha: 0, y: 8 },
-          { autoAlpha: 1, y: 0, duration: 0.42, ease: 'appleOut' },
-          0.24
-        )
-        .fromTo(
-          '.intro-name',
-          { autoAlpha: 0, y: 6 },
-          { autoAlpha: 1, y: 0, duration: 0.4, ease: 'appleOut' },
-          0.36
-        )
-        .to({}, { duration: 0.55 });
-
-      timelineRef.current = tl;
-    }, overlayRef);
+    // Tự động hoàn tất nhanh & gọn (1.25s) — chạy thuần CSS compositor, không dùng DrawSVG/JS loop nặng
+    timerRef.current = window.setTimeout(() => {
+      finishIntro();
+    }, 1250);
 
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      ctx.revert();
+      clearTimers();
     };
-  }, [visible, finishIntro]);
+  }, [visible, finishIntro, clearTimers]);
 
   if (!visible) return null;
 
   return (
     <div
-      ref={overlayRef}
       className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label="Màn hình mở đầu Đinh Văn Tín"
     >
       <div
-        ref={topShutterRef}
-        className="absolute inset-x-0 top-0 h-1/2 border-b border-white/[0.06] bg-[#09090b]"
+        className={`intro-shutter intro-shutter-top ${closing ? 'is-closing' : ''}`}
+        aria-hidden="true"
       />
       <div
-        ref={bottomShutterRef}
-        className="absolute inset-x-0 bottom-0 h-1/2 border-t border-white/[0.06] bg-[#09090b]"
+        className={`intro-shutter intro-shutter-bottom ${closing ? 'is-closing' : ''}`}
+        aria-hidden="true"
       />
 
       <div
-        ref={centerRef}
-        className="relative z-10 flex flex-col items-center gap-5 px-6 text-center"
+        className={`intro-center relative z-10 flex flex-col items-center gap-5 px-6 text-center ${closing ? 'is-closing' : ''}`}
       >
-        <div className="relative h-40 w-40 sm:h-48 sm:w-48">
-          <svg viewBox="0 0 220 220" className="h-full w-full" aria-hidden="true">
-            <circle
-              cx="110"
-              cy="110"
-              r="98"
-              fill="none"
-              stroke="rgba(255,255,255,0.06)"
-              strokeWidth="1"
+        {/* Crosshair ring + avatar chibi của Đinh Văn Tín ở chính giữa */}
+        <div className="relative flex h-44 w-44 items-center justify-center sm:h-48 sm:w-48">
+          {/* Outer optical ring (CSS transform only, zero SVG DrawSVG JS overhead) */}
+          <span
+            aria-hidden="true"
+            className="intro-ring-css pointer-events-none absolute inset-0 rounded-full border border-skyaccent-soft/40"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-skyaccent/25"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-skyaccent/25"
+          />
+
+          {/* Center rounded frame containing user's chibi avatar */}
+          <div className="intro-avatar-frame relative h-28 w-28 overflow-hidden rounded-[24px] border-2 border-skyaccent-soft/55 bg-white shadow-[0_8px_28px_rgba(0,0,0,0.45)] sm:h-32 sm:w-32">
+            <Image
+              src="/avatar.jpg"
+              alt="Ảnh đại diện Đinh Văn Tín"
+              fill
+              sizes="128px"
+              priority
+              className="object-cover"
             />
-            <circle
-              className="intro-ring"
-              cx="110"
-              cy="110"
-              r="98"
-              fill="none"
-              stroke="rgba(186,230,253,0.45)"
-              strokeWidth="1.2"
-            />
-            <rect
-              className="intro-trace"
-              x="56"
-              y="56"
-              width="108"
-              height="108"
-              rx="18"
-              fill="rgba(255,255,255,0.025)"
-              stroke="rgba(255,255,255,0.2)"
-              strokeWidth="1"
-            />
-            <path
-              className="intro-trace"
-              d="M12 110 H56 M164 110 H208 M110 12 V56 M110 164 V208"
-              fill="none"
-              stroke="rgba(125,211,252,0.42)"
-              strokeWidth="1"
-            />
-            <text
-              className="intro-monogram"
-              x="110"
-              y="121"
-              textAnchor="middle"
-              fill="#FAFAFA"
-              fontSize="40"
-              fontWeight="600"
-              letterSpacing="-1.5"
-              fontFamily="var(--font-sans), system-ui, sans-serif"
-            >
-              VT
-            </text>
-          </svg>
+          </div>
         </div>
 
-        <p className="intro-name text-sm font-medium tracking-tight text-ink-primary">
+        <p className="intro-fade-up text-base font-semibold tracking-tight text-ink-primary">
           Đinh Văn Tín
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+        <div className="intro-fade-up flex flex-wrap items-center justify-center gap-2.5 pt-1">
           <button
             type="button"
             onClick={() => {
               void unlockAndEnable();
               finishIntro();
             }}
-            className="liquid-glass inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-xs font-medium text-ink-primary transition-transform hover:scale-[1.02] active:scale-[0.98]"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-white/15 bg-[#151519] px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 active:scale-[0.98]"
           >
             <Volume2 className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
             Bật âm
@@ -276,7 +183,7 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
               play('close');
               finishIntro();
             }}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/10 px-4 text-xs text-ink-secondary transition-colors hover:border-white/25 hover:text-ink-primary"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-[#111115] px-4 text-xs font-medium text-ink-secondary transition-colors hover:border-white/30 hover:text-ink-primary active:scale-[0.98]"
           >
             Bỏ qua
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

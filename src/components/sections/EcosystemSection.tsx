@@ -532,9 +532,9 @@ function ComingSoonBlueprintCard({
           </span>
         </div>
 
-        {/* Frosted Blueprint Reveal */}
+        {/* Frosted Blueprint Reveal — dùng opacity/scale thay vì CSS filter: blur để cuộn không giật trên máy yếu */}
         <div className="relative h-36 overflow-hidden rounded-xl border border-white/12 bg-surface-1">
-          <div className="h-full w-full blur-[2px] transition-all duration-500 ease-optical group-hover:scale-[1.04] group-hover:blur-0">
+          <div className="h-full w-full opacity-80 transition-[opacity,transform] duration-300 ease-optical group-hover:scale-[1.03] group-hover:opacity-100">
             <SmartImage
               src={mediaSrc}
               alt={project.title}

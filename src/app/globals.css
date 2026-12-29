@@ -6,22 +6,20 @@
   --bg-base: #09090b;
   --surface-1: #111113;
   --surface-2: #16161a;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-specular: rgba(186, 230, 253, 0.18);
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-specular: rgba(186, 230, 253, 0.2);
   --accent-sky: #7dd3fc;
   --accent-sky-mid: #93c5fd;
   --accent-sky-soft: #bae6fd;
   --text-primary: #fafafa;
   --text-secondary: #c4c4cc;
   --text-muted: #9ca3af;
-  --glass-card-blur: 10px;
-  --glass-dock-blur: 18px;
+  --glass-dock-blur: 10px;
 }
 
 @media (max-width: 767px) {
   :root {
-    --glass-card-blur: 0px;
-    --glass-dock-blur: 14px;
+    --glass-dock-blur: 8px;
   }
 }
 
@@ -41,13 +39,12 @@ body {
   color: var(--text-primary);
   overflow-x: clip;
   min-height: 100svh;
-  text-rendering: optimizeLegibility;
+  text-rendering: optimizeSpeed;
 }
 
-/* Defer off-screen section paint/layout for buttery-smooth scrolling */
+/* Giữ section thông thường (bỏ content-visibility: auto vì gây khựng layout/scrollbar khi cuộn nhanh) */
 .cv-section {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 720px;
+  position: relative;
 }
 
 ::selection {
@@ -65,12 +62,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(186, 230, 253, 0.3);
+  background: rgba(186, 230, 253, 0.34);
 }
 
 :focus-visible {
@@ -78,109 +75,145 @@ body {
   outline-offset: 2px;
 }
 
-/* Subtle architectural ambient light at top edge (non-fixed GPU-friendly glow) */
+/* Ánh sáng kiến trúc nhẹ ở đầu trang (static, không fixed) */
 .ambient-canopy {
   position: absolute;
   inset: 0 0 auto 0;
-  height: 920px;
+  height: 820px;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(62% 52% at 50% -8%, rgba(186, 230, 253, 0.068) 0%, rgba(147, 197, 253, 0.02) 40%, transparent 74%),
-    radial-gradient(38% 36% at 86% 24%, rgba(125, 211, 252, 0.036) 0%, transparent 66%);
+    radial-gradient(60% 50% at 50% -10%, rgba(186, 230, 253, 0.06) 0%, rgba(147, 197, 253, 0.018) 42%, transparent 74%),
+    radial-gradient(36% 32% at 86% 24%, rgba(125, 211, 252, 0.032) 0%, transparent 66%);
 }
 
-/* Ultra-fine film grain texture (desktop only to keep mobile 120Hz scroll pristine) */
+/* Tắt lớp film-grain fixed toàn màn hình để không buộc GPU composite lại mọi khung hình khi cuộn */
 .film-grain {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0.022;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.65) 0.55px, transparent 0.55px);
-  background-size: 4px 4px;
+  display: none;
 }
 
-@media (max-width: 767px) {
-  .film-grain {
-    display: none;
-  }
-}
-
-/* Apple-grade Liquid Glass for scrolling cards (GPU-optimized) */
+/* Bề mặt kính quang học tối giản — KHÔNG dùng backdrop-filter trên từng thẻ cuộn để đạt 60–120fps trên mọi máy */
 .liquid-glass {
   background: linear-gradient(
     180deg,
-    rgba(26, 26, 32, 0.84) 0%,
-    rgba(17, 17, 22, 0.78) 100%
+    rgba(24, 24, 30, 0.92) 0%,
+    rgba(16, 16, 21, 0.9) 100%
   );
   border: 1px solid rgba(255, 255, 255, 0.11);
+  border-top-color: rgba(186, 230, 253, 0.22);
   box-shadow:
-    inset 0 1px 0 rgba(186, 230, 253, 0.16),
-    0 8px 28px rgba(0, 0, 0, 0.4);
-  contain: layout style paint;
-}
-
-@media (min-width: 768px) {
-  .liquid-glass {
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.062) 0%,
-      rgba(255, 255, 255, 0.032) 100%
-    );
-    backdrop-filter: blur(var(--glass-card-blur)) saturate(125%);
-    -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(125%);
-  }
+    inset 0 1px 0 rgba(186, 230, 253, 0.12),
+    0 6px 20px rgba(0, 0, 0, 0.34);
 }
 
 .liquid-glass-subtle {
-  background: rgba(24, 24, 30, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.12);
+  background: rgba(21, 21, 26, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top-color: rgba(186, 230, 253, 0.18);
+  box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.08);
 }
 
-@media (min-width: 768px) {
-  .liquid-glass-subtle {
-    background: rgba(255, 255, 255, 0.042);
-    backdrop-filter: blur(var(--glass-card-blur)) saturate(120%);
-    -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(120%);
-  }
-}
-
-/* High-blur Liquid Glass reserved exclusively for floating chrome (Navbar, Dock, Modals) */
+/* Blur nhẹ chỉ dành riêng cho thanh điều hướng nổi (Navbar & Mobile Dock) */
 .liquid-glass-dock {
-  background: rgba(16, 16, 20, 0.84);
-  backdrop-filter: blur(var(--glass-dock-blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--glass-dock-blur)) saturate(140%);
+  background: rgba(14, 14, 18, 0.88);
+  backdrop-filter: blur(var(--glass-dock-blur));
+  -webkit-backdrop-filter: blur(var(--glass-dock-blur));
   border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top-color: rgba(186, 230, 253, 0.22);
   box-shadow:
-    inset 0 1px 0 rgba(186, 230, 253, 0.18),
-    0 12px 36px rgba(0, 0, 0, 0.56);
+    inset 0 1px 0 rgba(186, 230, 253, 0.14),
+    0 10px 28px rgba(0, 0, 0, 0.48);
 }
 
-/* Specular rim overlay masking only the 1px border perimeter */
+/* Bỏ mask-composite: exclude nặng GPU — giữ ánh viền 1px bằng border-top ở trên */
 .specular-rim {
   position: relative;
 }
 
-.specular-rim::before {
-  content: '';
+/* Intro thuần CSS compositor (siêu mượt trên máy yếu, không cần GSAP DrawSVG) */
+.intro-shutter {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    165deg,
-    rgba(186, 230, 253, 0.2) 0%,
-    rgba(255, 255, 255, 0.05) 36%,
-    rgba(255, 255, 255, 0.02) 100%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+  left: 0;
+  right: 0;
+  height: 50.5%;
+  background-color: #09090b;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.4s cubic-bezier(0.76, 0, 0.24, 1);
+  will-change: transform;
+}
+
+.intro-shutter-top {
+  top: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.intro-shutter-top.is-closing {
+  transform: translate3d(0, -102%, 0);
+}
+
+.intro-shutter-bottom {
+  bottom: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.intro-shutter-bottom.is-closing {
+  transform: translate3d(0, 102%, 0);
+}
+
+.intro-center {
+  opacity: 1;
+  transform: scale(1) translate3d(0, 0, 0);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.intro-center.is-closing {
+  opacity: 0;
+  transform: scale(0.95) translate3d(0, 0, 0);
+}
+
+@keyframes intro-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes intro-ring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes intro-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.intro-ring-css {
+  animation: intro-ring-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.intro-avatar-frame {
+  animation: intro-pop 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+.intro-fade-up {
+  animation: intro-fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
 }
 
 /* Infinite marquee with feathered edges */
@@ -197,7 +230,6 @@ body {
   display: flex;
   width: max-content;
   padding-right: 0.625rem;
-  will-change: transform;
   animation: marquee-scroll 34s linear infinite;
 }
 
@@ -231,7 +263,7 @@ body {
     transform: scale(1) translate3d(0, 0, 0);
   }
   100% {
-    transform: scale(1.05) translate3d(-0.5%, -0.5%, 0);
+    transform: scale(1.04) translate3d(-0.4%, -0.4%, 0);
   }
 }
 
@@ -279,7 +311,10 @@ body {
   .marquee-track,
   .orbit-ring,
   .ken-burns,
-  .live-dot-pulse {
+  .live-dot-pulse,
+  .intro-ring-css,
+  .intro-avatar-frame,
+  .intro-fade-up {
     animation: none !important;
   }
   * {

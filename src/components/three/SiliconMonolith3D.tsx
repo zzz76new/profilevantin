@@ -128,9 +128,17 @@ export function SiliconMonolith3D() {
   useEffect(() => {
     const container = host.current;
     if (!container) return;
+    const lowEnd =
+      (typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 8) <= 4) ||
+      (typeof navigator !== 'undefined' && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4);
+
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({
+        antialias: !lowEnd,
+        alpha: true,
+        powerPreference: lowEnd ? 'low-power' : 'default',
+      });
     } catch {
       setFallback(true);
       return;
@@ -159,20 +167,27 @@ export function SiliconMonolith3D() {
     let yaw = 0;
     let pitch = 0;
     let slowFrames = 0;
-    let ratio = Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 1.85);
+    let scrolling = false;
+    let scrollTimer = 0;
+    let ratio = Math.min(devicePixelRatio, lowEnd ? 1 : matchMedia('(pointer: coarse)').matches ? 1.2 : 1.35);
+    const minFrameIntervalMs = lowEnd ? 32 : 16;
 
     function draw(now: number) {
       frame = 0;
-      if (!visible || document.hidden) return;
-      const elapsed = last ? (now - last) / 1000 : 0;
+      if (!visible || document.hidden || scrolling) return;
+      const elapsed = last ? now - last : 16.6;
+      if (last && elapsed < minFrameIntervalMs) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
       last = now;
-      const dt = Math.min(elapsed, 0.05);
+      const dt = Math.min(elapsed / 1000, 0.05);
       const still = reduce.matches;
       // Step down only after sustained frame pressure, never on a single slow frame.
       if (!still && ratio > 1) {
-        slowFrames = Math.max(0, slowFrames + (elapsed > 0.024 ? 1 : -1));
-        if (slowFrames > 28) {
-          ratio = Math.max(1, ratio - 0.35);
+        slowFrames = Math.max(0, slowFrames + (elapsed > 26 ? 1 : -1));
+        if (slowFrames > 20) {
+          ratio = Math.max(1, ratio - 0.25);
           renderer.setPixelRatio(ratio);
           slowFrames = 0;
         }
@@ -195,8 +210,19 @@ export function SiliconMonolith3D() {
     function refresh() {
       cancelAnimationFrame(frame);
       last = 0;
-      frame = visible && !document.hidden ? requestAnimationFrame(draw) : 0;
+      frame = visible && !document.hidden && !scrolling ? requestAnimationFrame(draw) : 0;
     }
+    const onScroll = () => {
+      scrolling = true;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        scrolling = false;
+        refresh();
+      }, 140);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
     const resize = new ResizeObserver(([entry]) => {
       if (!entry) return;
       const { width, height } = entry.contentRect;
@@ -233,6 +259,8 @@ export function SiliconMonolith3D() {
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
+      window.clearTimeout(scrollTimer);
+      window.removeEventListener('scroll', onScroll);
       resize.disconnect();
       observer.disconnect();
       canvas.removeEventListener('pointermove', move);
