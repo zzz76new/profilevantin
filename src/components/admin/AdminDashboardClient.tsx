@@ -191,6 +191,9 @@ export function AdminDashboardClient({
   const [resHighlightsText, setResHighlightsText] = useState('');
   const [resSnippetTitle, setResSnippetTitle] = useState('');
   const [resSnippet, setResSnippet] = useState('');
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState('');
+  const [dragOverFile, setDragOverFile] = useState(false);
 
   // Account form state (supports create + in-place edit)
   const [editingAccId, setEditingAccId] = useState<string | null>(null);
@@ -319,6 +322,124 @@ export function AdminDashboardClient({
     setResHighlightsText('');
     setResSnippetTitle('');
     setResSnippet('');
+    setUploadedFileName('');
+  };
+
+  const formatFileSizeLabel = (bytes: number): string => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const inferResourceFormat = (ext: string): ResourceFormat => {
+    switch (ext.toLowerCase()) {
+      case 'pdf':
+        return 'PDF';
+      case 'doc':
+      case 'docx':
+        return 'DOCX';
+      case 'ppt':
+      case 'pptx':
+        return 'PPTX';
+      case 'txt':
+        return 'TXT';
+      case 'md':
+        return 'SKILL';
+      case 'apk':
+        return 'APK';
+      case 'exe':
+        return 'EXE';
+      case 'zip':
+      case 'rar':
+      case '7z':
+        return 'ZIP';
+      default:
+        return 'TXT';
+    }
+  };
+
+  const handleLocalFileUpload = async (file: File) => {
+    if (uploadingFile) return;
+    if (file.size > 50 * 1024 * 1024) {
+      setNotice({ type: 'error', text: 'File vượt quá giới hạn 50MB của gói Free Supabase Storage.' });
+      play('error');
+      return;
+    }
+
+    setUploadingFile(true);
+    setNotice(null);
+
+    try {
+      const signRes = await fetch('/api/admin/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fileName: file.name,
+          fileSize: file.size,
+          contentType: file.type || 'application/octet-stream',
+        }),
+      });
+      const signJson = (await signRes.json()) as {
+        ok: boolean;
+        data?: { signedUrl: string; publicUrl: string; ext: string };
+        error?: { message?: string };
+      };
+      if (!signRes.ok || !signJson.ok || !signJson.data) {
+        setNotice({
+          type: 'error',
+          text: signJson.error?.message ?? 'Không thể tạo liên kết tải lên.',
+        });
+        play('error');
+        return;
+      }
+
+      const uploadRes = await fetch(signJson.data.signedUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+        },
+        body: file,
+      });
+      if (!uploadRes.ok) {
+        setNotice({
+          type: 'error',
+          text: `Tải file lên Supabase Storage thất bại (HTTP ${uploadRes.status}).`,
+        });
+        play('error');
+        return;
+      }
+
+      const inferredFmt = inferResourceFormat(signJson.data.ext);
+      setResFormat(inferredFmt);
+      if (inferredFmt === 'SKILL') setResKind('skill');
+      setResDownloadUrl(signJson.data.publicUrl);
+      setResFileSize(formatFileSizeLabel(file.size));
+      setUploadedFileName(file.name);
+      if (!resTitle.trim()) {
+        const cleanTitle = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        setResTitle(cleanTitle);
+      }
+
+      // Nếu là file .md / .txt nhỏ (< 200KB) thì đọc sẵn nội dung vào ô snippet để xem/chép trực tiếp
+      if ((signJson.data.ext === 'md' || signJson.data.ext === 'txt') && file.size < 200 * 1024) {
+        const text = await file.text().catch(() => '');
+        if (text && !resSnippet.trim()) {
+          setResSnippetTitle(file.name);
+          setResSnippet(text.slice(0, 11500));
+        }
+      }
+
+      setNotice({
+        type: 'success',
+        text: `Đã tải "${file.name}" (${formatFileSizeLabel(file.size)}) lên Supabase Storage! Bấm "Lưu lên Supabase" để đăng.`,
+      });
+      play('success');
+    } catch {
+      setNotice({ type: 'error', text: 'Lỗi mạng khi tải file lên. Vui lòng thử lại.' });
+      play('error');
+    } finally {
+      setUploadingFile(false);
+    }
   };
 
   const resetAccountForm = () => {
@@ -1148,6 +1269,74 @@ export function AdminDashboardClient({
                       placeholder="Tài liệu hoặc link này dùng để làm gì..."
                       className="w-full rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/70 focus:outline-none"
                     />
+                  </div>
+
+                  {/* Upload trực tiếp từ máy lên Supabase Storage (không cần qua Google Drive) */}
+                  <div className="space-y-2">
+                    <span className="block text-xs font-medium text-ink-primary/90">
+                      Tải file trực tiếp từ máy (tối đa 50MB — tự điền link tải)
+                    </span>
+                    <label
+                      htmlFor="res-file-upload"
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setDragOverFile(true);
+                      }}
+                      onDragLeave={() => setDragOverFile(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setDragOverFile(false);
+                        const dropped = e.dataTransfer.files?.[0];
+                        if (dropped) void handleLocalFileUpload(dropped);
+                      }}
+                      className={cn(
+                        'flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-4 text-center transition-colors',
+                        dragOverFile
+                          ? 'border-skyaccent bg-skyaccent/15 text-ink-primary'
+                          : 'border-white/20 bg-white/[0.03] text-ink-secondary hover:border-skyaccent-soft/45 hover:bg-white/[0.05]'
+                      )}
+                    >
+                      <input
+                        id="res-file-upload"
+                        type="file"
+                        accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.apk,.exe,.zip,.rar,.7z"
+                        disabled={uploadingFile || busy}
+                        onChange={(e) => {
+                          const picked = e.target.files?.[0];
+                          if (picked) void handleLocalFileUpload(picked);
+                          e.target.value = '';
+                        }}
+                        className="sr-only"
+                      />
+                      {uploadingFile ? (
+                        <>
+                          <Loader2 className="h-5 w-5 animate-spin text-skyaccent" aria-hidden="true" />
+                          <span className="text-xs font-medium text-skyaccent-soft">
+                            Đang tải file lên Supabase Storage...
+                          </span>
+                        </>
+                      ) : uploadedFileName ? (
+                        <>
+                          <CheckCircle2 className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+                          <span className="text-xs font-medium text-emerald-200">
+                            Đã tải lên: {uploadedFileName} ({resFileSize})
+                          </span>
+                          <span className="text-[11px] text-ink-muted">
+                            Bấm để chọn file khác nếu muốn thay thế
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <UploadCloud className="h-5 w-5 text-skyaccent" aria-hidden="true" />
+                          <span className="text-xs font-medium text-ink-primary">
+                            Bấm chọn file hoặc kéo thả vào đây
+                          </span>
+                          <span className="text-[11px] text-ink-muted">
+                            Hỗ trợ PDF, Word, PPT, TXT, MD, APK, EXE, ZIP, RAR, 7Z (≤ 50MB)
+                          </span>
+                        </>
+                      )}
+                    </label>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

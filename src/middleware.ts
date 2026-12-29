@@ -21,7 +21,7 @@ function buildCsp(req: NextRequest, nonce: string): string {
     "img-src 'self' data: blob: https:",
     "font-src 'self' https://fonts.gstatic.com",
     "media-src 'self' blob:",
-    "connect-src 'self'",
+    "connect-src 'self' https://*.supabase.co",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
