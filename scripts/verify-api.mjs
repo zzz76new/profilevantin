@@ -142,6 +142,32 @@ async function run() {
   const resBad = await fetch(`${BASE}/api/resources?kind=bad`);
   check('GET /api/resources invalid kind -> 400', resBad.status === 400);
 
+  // 5c. /api/admin security gate (must never allow unauthenticated writes or CSRF)
+  const adminSess = await fetch(`${BASE}/api/admin/session`);
+  const adminSessJson = await adminSess.json();
+  check(
+    'GET /api/admin/session 200',
+    adminSess.status === 200 &&
+      typeof adminSessJson.data?.authConfigured === 'boolean' &&
+      typeof adminSessJson.data?.supabase?.supabaseConfigured === 'boolean'
+  );
+  const adminResBlocked = await fetch(`${BASE}/api/admin/resources`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: BASE },
+    body: JSON.stringify({ title: 'Probe' }),
+  });
+  check(
+    'POST /api/admin/resources unauthenticated -> 401/503',
+    adminResBlocked.status === 401 || adminResBlocked.status === 503,
+    `status=${adminResBlocked.status}`
+  );
+  const adminCsrf = await fetch(`${BASE}/api/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+    body: JSON.stringify({ passcode: '123456' }),
+  });
+  check('POST /api/admin/login bad Origin -> 403', adminCsrf.status === 403);
+
   // 6. POST /api/contact OWASP matrix
   const now = Date.now();
   const validBase = {

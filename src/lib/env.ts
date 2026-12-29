@@ -20,9 +20,14 @@ const serverEnvSchema = z.object({
     .string()
     .trim()
     .url()
-    .refine((u) => u.startsWith('https://discord.com/api/webhooks/') || u.startsWith('https://discordapp.com/api/webhooks/'), {
-      message: 'Discord webhook phải là HTTPS URL hợp lệ.',
-    })
+    .refine(
+      (u) =>
+        u.startsWith('https://discord.com/api/webhooks/') ||
+        u.startsWith('https://discordapp.com/api/webhooks/'),
+      {
+        message: 'Discord webhook phải là HTTPS URL hợp lệ.',
+      }
+    )
     .optional(),
   RESEND_API_KEY: z.string().trim().min(1).optional(),
   CONTACT_FROM_EMAIL: z.string().trim().email().optional(),
@@ -34,6 +39,15 @@ const serverEnvSchema = z.object({
     .refine((u) => u.startsWith('https://'), 'Upstash URL phải dùng HTTPS.')
     .optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().trim().min(1).optional(),
+  SUPABASE_URL: z
+    .string()
+    .trim()
+    .url()
+    .refine((u) => u.startsWith('https://'), 'Supabase URL phải dùng HTTPS.')
+    .optional(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().trim().min(1).optional(),
+  SUPABASE_ANON_KEY: z.string().trim().min(1).optional(),
+  ADMIN_PASSCODE: z.string().trim().min(6).max(128).optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -52,6 +66,20 @@ export function getServerEnv(): ServerEnv {
   }
   if (cachedServerEnv) return cachedServerEnv;
 
+  const supabaseUrl =
+    emptyToUndefined(process.env.SUPABASE_URL) ??
+    emptyToUndefined(process.env.NEXT_PUBLIC_SUPABASE_URL);
+
+  const supabaseServiceKey =
+    emptyToUndefined(process.env.SUPABASE_SERVICE_ROLE_KEY) ??
+    emptyToUndefined(process.env.SUPABASE_SECRET_KEY);
+
+  const supabaseAnonKey =
+    emptyToUndefined(process.env.SUPABASE_ANON_KEY) ??
+    emptyToUndefined(process.env.SUPABASE_PUBLISHABLE_KEY) ??
+    emptyToUndefined(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) ??
+    emptyToUndefined(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+
   const parsed = serverEnvSchema.safeParse({
     NODE_ENV: process.env.NODE_ENV,
     TELEGRAM_BOT_TOKEN: emptyToUndefined(process.env.TELEGRAM_BOT_TOKEN),
@@ -62,6 +90,10 @@ export function getServerEnv(): ServerEnv {
     CONTACT_TO_EMAIL: emptyToUndefined(process.env.CONTACT_TO_EMAIL),
     UPSTASH_REDIS_REST_URL: emptyToUndefined(process.env.UPSTASH_REDIS_REST_URL),
     UPSTASH_REDIS_REST_TOKEN: emptyToUndefined(process.env.UPSTASH_REDIS_REST_TOKEN),
+    SUPABASE_URL: supabaseUrl,
+    SUPABASE_SERVICE_ROLE_KEY: supabaseServiceKey,
+    SUPABASE_ANON_KEY: supabaseAnonKey,
+    ADMIN_PASSCODE: emptyToUndefined(process.env.ADMIN_PASSCODE),
   });
 
   if (!parsed.success) {
