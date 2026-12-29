@@ -2,19 +2,69 @@
 
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { BookOpen, Sparkles, Search, X, ArrowUpRight, Copy, Check } from 'lucide-react';
-import type { FreeResource } from '@/data/catalog';
+import {
+  BookOpen,
+  Sparkles,
+  Link2,
+  FileText,
+  Presentation,
+  FileCode2,
+  Smartphone,
+  Monitor,
+  FolderArchive,
+  Search,
+  X,
+  ArrowUpRight,
+  Copy,
+  Check,
+  Download,
+  ExternalLink,
+} from 'lucide-react';
+import {
+  RESOURCE_FORMATS,
+  RESOURCE_FORMAT_META,
+  TELEGRAM_STORE_CONTACT,
+  type FreeResource,
+  type ResourceFormat,
+  type ResourceKind,
+} from '@/data/catalog';
 import { LiquidCard } from '@/components/ui/LiquidCard';
 import { useSound } from '@/components/providers/SoundProvider';
 import { cn } from '@/lib/utils';
 
-type KindTab = 'all' | 'skill' | 'academic';
+type KindTab = 'all' | ResourceKind;
+type FormatTab = 'all' | ResourceFormat;
 
 const KIND_TABS: { id: KindTab; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
   { id: 'skill', label: 'Skill AI' },
   { id: 'academic', label: 'Tài liệu' },
+  { id: 'link', label: 'Link & Công cụ' },
 ];
+
+function getFormatIcon(format: ResourceFormat) {
+  switch (format) {
+    case 'LINK':
+      return Link2;
+    case 'SKILL':
+      return Sparkles;
+    case 'PDF':
+    case 'DOCX':
+      return FileText;
+    case 'PPTX':
+      return Presentation;
+    case 'TXT':
+      return FileCode2;
+    case 'APK':
+      return Smartphone;
+    case 'EXE':
+      return Monitor;
+    case 'ZIP':
+      return FolderArchive;
+    default:
+      return BookOpen;
+  }
+}
 
 function normalizeSearch(value: string): string {
   return value
@@ -28,28 +78,47 @@ function normalizeSearch(value: string): string {
 interface ResourcesSectionProps {
   resources: FreeResource[];
   onSelectResource: (resource: FreeResource) => void;
+  isStandalonePage?: boolean;
 }
 
-export function ResourcesSection({ resources, onSelectResource }: ResourcesSectionProps) {
+export function ResourcesSection({
+  resources,
+  onSelectResource,
+  isStandalonePage = false,
+}: ResourcesSectionProps) {
   const [kind, setKind] = useState<KindTab>('all');
+  const [format, setFormat] = useState<FormatTab>('all');
   const [query, setQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const { play } = useSound();
 
+  const formatCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const fmt of RESOURCE_FORMATS) counts[fmt] = 0;
+    for (const r of resources) {
+      counts[r.format] = (counts[r.format] ?? 0) + 1;
+    }
+    return counts;
+  }, [resources]);
+
   const filtered = useMemo(() => {
-    const byKind = kind === 'all' ? resources : resources.filter((r) => r.kind === kind);
+    let items = kind === 'all' ? resources : resources.filter((r) => r.kind === kind);
+    if (format !== 'all') {
+      items = items.filter((r) => r.format === format);
+    }
     const q = normalizeSearch(query);
-    if (!q) return byKind;
-    return byKind.filter((r) => {
+    if (!q) return items;
+    return items.filter((r) => {
       const text = normalizeSearch([r.title, r.summary, r.tag, r.format].join(' '));
       return text.includes(q);
     });
-  }, [resources, kind, query]);
+  }, [resources, kind, format, query]);
 
   const handleQuickCopy = async (e: React.MouseEvent, item: FreeResource) => {
     e.stopPropagation();
+    const content = item.snippet || item.externalUrl || item.downloadUrl || item.title;
     try {
-      await navigator.clipboard.writeText(item.snippet);
+      await navigator.clipboard.writeText(content);
       setCopiedId(item.id);
       play('success');
       window.setTimeout(() => setCopiedId((prev) => (prev === item.id ? null : prev)), 1600);
@@ -58,28 +127,34 @@ export function ResourcesSection({ resources, onSelectResource }: ResourcesSecti
     }
   };
 
+  const HeadingTag = isStandalonePage ? 'h1' : 'h2';
+
   return (
     <section
       id="resources"
-      className="cv-section mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
+      className={cn(
+        'mx-auto w-full max-w-6xl px-5 sm:px-8',
+        isStandalonePage ? 'pb-16 pt-28 md:pb-20 md:pt-32' : 'cv-section scroll-mt-24 py-16 md:py-20'
+      )}
     >
-      <div className="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-        <div className="space-y-2.5">
-          <h2
+      {/* Header + Kind tabs + Search */}
+      <div className="mb-6 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+        <div className="space-y-2">
+          <HeadingTag
             className="font-semibold tracking-[-0.025em] text-ink-primary"
-            style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)', lineHeight: 1.15 }}
+            style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)', lineHeight: 1.12 }}
           >
             Skill AI &amp; Tài liệu miễn phí
-          </h2>
-          <p className="max-w-xl text-sm leading-relaxed text-ink-secondary sm:text-base">
-            Tổng hợp vài skill AI mình hay dùng và ghi chú môn học, chia sẻ miễn phí cho mọi người.
+          </HeadingTag>
+          <p className="text-sm text-ink-secondary sm:text-base">
+            Hỗ trợ đầy đủ định dạng: Link, Skill, PDF, Word, PPT, TXT, APK, EXE và ZIP.
           </p>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div
             role="tablist"
-            aria-label="Lọc tài nguyên miễn phí"
+            aria-label="Lọc theo nhóm tài nguyên"
             className="liquid-glass-subtle no-scrollbar inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
           >
             {KIND_TABS.map((tab) => {
@@ -95,15 +170,15 @@ export function ResourcesSection({ resources, onSelectResource }: ResourcesSecti
                     play('switch');
                   }}
                   className={cn(
-                    'relative min-h-[40px] shrink-0 rounded-full px-4 text-xs font-medium transition-colors sm:text-[13px]',
+                    'relative min-h-[40px] shrink-0 rounded-full px-3.5 text-xs font-medium transition-colors sm:px-4 sm:text-[13px]',
                     active ? 'text-ink-primary' : 'text-ink-secondary hover:text-ink-primary'
                   )}
                 >
                   {active && (
                     <motion.span
-                      layoutId="resources-filter-pill"
+                      layoutId="resources-kind-pill"
                       transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                      className="absolute inset-0 rounded-full border border-skyaccent-soft/20 bg-white/[0.08]"
+                      className="absolute inset-0 rounded-full border border-skyaccent-soft/30 bg-white/[0.1]"
                       aria-hidden="true"
                     />
                   )}
@@ -122,16 +197,16 @@ export function ResourcesSection({ resources, onSelectResource }: ResourcesSecti
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm skill, CMOS, Verilog..."
+              placeholder="Tìm skill, PDF, APK..."
               aria-label="Tìm skill AI hoặc tài liệu"
-              className="min-h-[44px] w-full rounded-full border border-white/10 bg-white/[0.03] pl-10 pr-9 text-base text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/55 focus:bg-white/[0.05] focus:outline-none sm:text-sm"
+              className="min-h-[44px] w-full rounded-full border border-white/15 bg-white/[0.04] pl-10 pr-9 text-base text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/65 focus:bg-white/[0.06] focus:outline-none sm:text-sm"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Xóa từ khóa tìm kiếm"
-                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted hover:bg-white/10 hover:text-ink-primary"
+                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-secondary hover:bg-white/10 hover:text-ink-primary"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -140,35 +215,98 @@ export function ResourcesSection({ resources, onSelectResource }: ResourcesSecti
         </div>
       </div>
 
+      {/* Format Filter Ribbon (all popular formats) */}
+      <div
+        role="tablist"
+        aria-label="Lọc theo định dạng tệp"
+        className="no-scrollbar mb-7 flex items-center gap-2 overflow-x-auto pb-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={format === 'all'}
+          onClick={() => {
+            setFormat('all');
+            play('filter');
+          }}
+          className={cn(
+            'inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors',
+            format === 'all'
+              ? 'border-skyaccent-soft/45 bg-skyaccent/15 text-skyaccent-soft'
+              : 'border-white/15 bg-white/[0.04] text-ink-secondary hover:border-white/25 hover:text-ink-primary'
+          )}
+        >
+          <span>Mọi định dạng</span>
+          <span className="font-mono text-[11px] opacity-80">{resources.length}</span>
+        </button>
+
+        {RESOURCE_FORMATS.map((fmt) => {
+          const active = format === fmt;
+          const count = formatCounts[fmt] ?? 0;
+          const meta = RESOURCE_FORMAT_META[fmt];
+          return (
+            <button
+              key={fmt}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setFormat(fmt);
+                play('filter');
+              }}
+              className={cn(
+                'inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-mono text-xs font-medium transition-colors',
+                active
+                  ? 'border-skyaccent-soft/45 bg-skyaccent/15 text-skyaccent-soft'
+                  : 'border-white/15 bg-white/[0.04] text-ink-secondary hover:border-white/25 hover:text-ink-primary'
+              )}
+            >
+              <span>{meta.shortLabel}</span>
+              <span className="text-[11px] opacity-75">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Resource cards */}
       {filtered.length === 0 ? (
         <div className="liquid-glass-subtle rounded-[22px] p-10 text-center">
           <p className="text-sm text-ink-secondary">
-            Chưa thấy tài nguyên khớp với &ldquo;{query}&rdquo;.
+            Chưa có tài liệu nào ở bộ lọc hiện tại
+            {format !== 'all' ? ` (định dạng ${RESOURCE_FORMAT_META[format].label})` : ''}.
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              setKind('all');
-              setQuery('');
-              play('click');
-            }}
-            className="mt-4 inline-flex min-h-[42px] items-center rounded-full border border-white/15 px-4 text-xs font-medium text-ink-primary hover:border-skyaccent-soft/35"
-          >
-            Xem toàn bộ
-          </button>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setKind('all');
+                setFormat('all');
+                setQuery('');
+                play('click');
+              }}
+              className="inline-flex min-h-[42px] items-center rounded-full border border-white/15 bg-white/[0.05] px-4 text-xs font-medium text-ink-primary hover:border-skyaccent-soft/40"
+            >
+              Xem tất cả
+            </button>
+            <a
+              href={TELEGRAM_STORE_CONTACT.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[42px] items-center rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-4 text-xs font-semibold text-skyaccent-soft hover:bg-skyaccent hover:text-[#09090b]"
+            >
+              Gửi yêu cầu tài liệu qua {TELEGRAM_STORE_CONTACT.handle}
+            </a>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {filtered.map((item) => {
-            const Icon = item.kind === 'skill' ? Sparkles : BookOpen;
+            const FormatIcon = getFormatIcon(item.format);
+            const meta = RESOURCE_FORMAT_META[item.format];
             const isCopied = copiedId === item.id;
+
             return (
-              <motion.div
-                key={`${kind}-${item.id}`}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              >
+              <div key={item.id}>
                 <LiquidCard
                   onClick={() => {
                     play('open');
@@ -180,19 +318,19 @@ export function ResourcesSection({ resources, onSelectResource }: ResourcesSecti
                   <div className="flex h-full flex-col gap-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-skyaccent-soft/25 bg-skyaccent/10 px-2.5 py-0.5 text-[11px] font-medium text-skyaccent-soft">
-                          <Icon className="h-3 w-3" aria-hidden="true" />
-                          Miễn phí
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3 py-0.5 font-mono text-xs font-semibold text-skyaccent-soft">
+                          <FormatIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          {meta.shortLabel}
                         </span>
-                        <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[11px] text-ink-secondary">
+                        <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-ink-secondary">
                           {item.tag}
                         </span>
-                        <span className="font-mono text-[10px] text-ink-muted">
-                          {item.format}
-                        </span>
+                        {item.fileSize && (
+                          <span className="font-mono text-xs text-ink-muted">{item.fileSize}</span>
+                        )}
                       </div>
 
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-ink-muted transition-colors group-hover:border-skyaccent-soft/30 group-hover:text-skyaccent">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-ink-secondary transition-colors group-hover:border-skyaccent-soft/40 group-hover:text-skyaccent">
                         <ArrowUpRight
                           className="h-4 w-4 transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                           aria-hidden="true"
@@ -201,41 +339,71 @@ export function ResourcesSection({ resources, onSelectResource }: ResourcesSecti
                     </div>
 
                     <div className="space-y-1.5">
-                      <h3 className="text-lg font-semibold tracking-tight text-ink-primary">
+                      <h2 className="text-lg font-semibold tracking-tight text-ink-primary">
                         {item.title}
-                      </h3>
-                      <p className="text-sm leading-relaxed text-ink-secondary">
-                        {item.summary}
-                      </p>
+                      </h2>
+                      <p className="text-sm leading-relaxed text-ink-secondary">{item.summary}</p>
                     </div>
 
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3.5">
-                      <span className="text-xs font-medium text-skyaccent-soft">
-                        Xem nội dung chi tiết
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3.5">
+                      <span className="text-xs font-semibold text-skyaccent-soft">
+                        Xem chi tiết
                       </span>
 
-                      <button
-                        type="button"
-                        onClick={(e) => void handleQuickCopy(e, item)}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/30 hover:text-ink-primary"
-                        aria-label={`Sao chép nhanh ${item.title}`}
-                      >
-                        {isCopied ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                            <span>Đã chép</span>
-                          </>
+                      <div className="flex items-center gap-2">
+                        {item.downloadUrl ? (
+                          <a
+                            href={item.downloadUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              play('click');
+                            }}
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3.5 text-xs font-semibold text-skyaccent-soft transition-colors hover:bg-skyaccent hover:text-[#09090b]"
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Tải về</span>
+                          </a>
+                        ) : item.externalUrl && !item.snippet ? (
+                          <a
+                            href={item.externalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              play('click');
+                            }}
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3.5 text-xs font-semibold text-skyaccent-soft transition-colors hover:bg-skyaccent hover:text-[#09090b]"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Mở link</span>
+                          </a>
                         ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Chép nhanh</span>
-                          </>
+                          <button
+                            type="button"
+                            onClick={(e) => void handleQuickCopy(e, item)}
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3.5 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40"
+                            aria-label={`Sao chép nhanh ${item.title}`}
+                          >
+                            {isCopied ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                                <span>Đã chép</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
+                                <span>Chép nhanh</span>
+                              </>
+                            )}
+                          </button>
                         )}
-                      </button>
+                      </div>
                     </div>
                   </div>
                 </LiquidCard>
-              </motion.div>
+              </div>
             );
           })}
         </div>

@@ -34,14 +34,19 @@ export async function GET(req: NextRequest) {
     }
 
     const rawKind = req.nextUrl.searchParams.get('kind') ?? 'all';
+    const rawFormat = req.nextUrl.searchParams.get('format') ?? 'all';
     const rawQuery = req.nextUrl.searchParams.get('q') ?? '';
-    const parsed = resourcesQuerySchema.safeParse({ kind: rawKind, q: rawQuery });
+    const parsed = resourcesQuerySchema.safeParse({
+      kind: rawKind,
+      format: rawFormat === 'all' ? 'all' : rawFormat.toUpperCase(),
+      q: rawQuery,
+    });
 
     if (!parsed.success) {
       return apiError(
         400,
         'INVALID_QUERY',
-        'Tham số không hợp lệ (kind: all|skill|academic, q tối đa 50 ký tự).',
+        'Tham số không hợp lệ (kind: all|skill|academic|link, format: all|LINK|SKILL|PDF|DOCX|PPTX|TXT|APK|EXE|ZIP).',
         {
           requestId,
           fieldErrors: parsed.error.flatten().fieldErrors,
@@ -49,12 +54,13 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const items = await getFreeResources(parsed.data.kind, parsed.data.q);
+    const items = await getFreeResources(parsed.data.kind, parsed.data.q, parsed.data.format);
 
     return apiOkWithEtag(
       req,
       {
         kind: parsed.data.kind,
+        format: parsed.data.format,
         query: parsed.data.q || undefined,
         total: items.length,
         items,

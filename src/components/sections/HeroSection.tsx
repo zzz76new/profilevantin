@@ -18,7 +18,7 @@ const SiliconMonolith3D = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex h-[310px] w-full max-w-[460px] items-center justify-center sm:h-[380px] lg:h-[440px]">
-        <div className="h-44 w-44 animate-pulse rounded-3xl border border-white/[0.08] bg-white/[0.03]" />
+        <div className="h-44 w-44 animate-pulse rounded-3xl border border-white/[0.1] bg-white/[0.04]" />
       </div>
     ),
   }
@@ -143,10 +143,10 @@ export function HeroSection({
     <section
       id="hero"
       ref={sectionRef}
-      className="relative mx-auto flex min-h-[88svh] w-full max-w-6xl items-center px-5 pb-16 pt-28 sm:px-8 md:min-h-[86svh] md:pb-20 md:pt-32"
+      className="relative mx-auto flex min-h-[86svh] w-full max-w-6xl items-center px-5 pb-14 pt-28 sm:px-8 md:min-h-[84svh] md:pb-16 md:pt-32"
     >
       <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
-        {/* Left column: identity, avatar morph, headline & CTAs (always above fold on mobile & PC) */}
+        {/* Left column: identity, chibi admin avatar morph, headline & CTAs */}
         <div className="order-1 flex flex-col items-start lg:col-span-7">
           {/* Live status pill */}
           <button
@@ -156,7 +156,7 @@ export function HeroSection({
               onJumpToEcosystem();
             }}
             onMouseEnter={() => play('hover')}
-            className="hero-stagger liquid-glass-subtle mb-7 inline-flex min-h-[36px] items-center gap-2.5 rounded-full px-3.5 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/25 hover:text-ink-primary"
+            className="hero-stagger liquid-glass-subtle mb-7 inline-flex min-h-[38px] items-center gap-2.5 rounded-full border border-white/15 px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40"
           >
             <span
               className={cn(
@@ -169,10 +169,10 @@ export function HeroSection({
               )}
               aria-hidden="true"
             />
-            <span className="font-mono text-[11px] tabular-nums">{statusText}</span>
+            <span className="font-mono text-xs tabular-nums">{statusText}</span>
           </button>
 
-          {/* Avatar Interactive Morph */}
+          {/* Admin Chibi Avatar Interactive Morph */}
           <div className="hero-stagger mb-6 flex items-center gap-4">
             <button
               type="button"
@@ -185,16 +185,16 @@ export function HeroSection({
                 setAvatarHover((v) => !v);
                 play('glass');
               }}
-              aria-label="Đổi góc hiển thị chân dung Đinh Văn Tín"
-              className="relative h-16 w-16 shrink-0 rounded-full focus-visible:outline-skyaccent sm:h-[72px] sm:w-[72px]"
+              aria-label="Đổi biểu cảm ảnh đại diện Đinh Văn Tín"
+              className="relative h-[74px] w-[74px] shrink-0 rounded-full focus-visible:outline-skyaccent sm:h-[84px] sm:w-[84px]"
             >
               {/* Slow rotating optical hairline ring */}
               <span
                 aria-hidden="true"
-                className="orbit-ring pointer-events-none absolute -inset-1.5 rounded-full border border-dashed border-skyaccent-soft/25"
+                className="orbit-ring pointer-events-none absolute -inset-1.5 rounded-full border border-dashed border-skyaccent-soft/35"
               />
-              <span className="liquid-glass relative block h-full w-full overflow-hidden rounded-full">
-                {/* Primary face */}
+              <span className="relative block h-full w-full overflow-hidden rounded-full border-2 border-skyaccent-soft/45 bg-white shadow-glass">
+                {/* Primary chibi face */}
                 <span
                   className={cn(
                     'absolute inset-0 transition-all duration-500 ease-optical',
@@ -203,8 +203,8 @@ export function HeroSection({
                 >
                   <SmartImage
                     src={avatarSrc}
-                    alt="Chân dung Đinh Văn Tín"
-                    sizes="72px"
+                    alt="Ảnh đại diện Admin Đinh Văn Tín"
+                    sizes="84px"
                     priority
                     fallback={
                       <div className="flex h-full w-full items-center justify-center bg-surface-2 text-lg font-semibold tracking-tight text-ink-primary">
@@ -213,7 +213,7 @@ export function HeroSection({
                     }
                   />
                 </span>
-                {/* Alternate face */}
+                {/* Alternate chibi face */}
                 <span
                   className={cn(
                     'absolute inset-0 transition-all duration-500 ease-optical',
@@ -222,12 +222,12 @@ export function HeroSection({
                 >
                   <SmartImage
                     src={avatarAltSrc ?? avatarSrc}
-                    alt="Biểu tượng kỹ thuật Đinh Văn Tín"
-                    sizes="72px"
+                    alt="Biểu tượng ý tưởng Đinh Văn Tín"
+                    sizes="84px"
                     fallback={
-                      <div className="flex h-full w-full flex-col items-center justify-center bg-surface-3 font-mono text-[10px] leading-tight text-skyaccent-soft">
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-surface-3 font-mono text-xs leading-tight text-skyaccent-soft">
                         <span>Si</span>
-                        <span className="text-[9px] text-ink-muted">01</span>
+                        <span className="text-[11px] text-ink-secondary">01</span>
                       </div>
                     }
                   />
@@ -235,13 +235,18 @@ export function HeroSection({
               </span>
             </button>
 
-            <div>
-              <p className="text-base font-semibold tracking-tight text-ink-primary">
-                {OWNER_PROFILE.fullName}
-              </p>
+            <div className="space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-lg font-semibold tracking-tight text-ink-primary">
+                  {OWNER_PROFILE.fullName}
+                </p>
+                <span className="rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-2.5 py-0.5 text-xs font-medium text-skyaccent-soft">
+                  Admin
+                </span>
+              </div>
               <span
                 ref={telemetryRef}
-                className="block text-xs text-ink-muted"
+                className="block text-sm font-medium text-ink-secondary"
               >
                 {OWNER_PROFILE.roleHeadline}
               </span>
@@ -252,12 +257,12 @@ export function HeroSection({
           <h1
             ref={headingRef}
             className="max-w-2xl text-balance font-semibold tracking-[-0.03em] text-ink-primary"
-            style={{ fontSize: 'clamp(2.25rem, 5.2vw, 4.15rem)', lineHeight: 1.08 }}
+            style={{ fontSize: 'clamp(2.25rem, 5.2vw, 4.1rem)', lineHeight: 1.08 }}
           >
             Học vi mạch, làm sản phẩm web.
           </h1>
 
-          <p className="hero-stagger mt-5 max-w-[60ch] text-base leading-relaxed text-ink-secondary sm:text-[17px]">
+          <p className="hero-stagger mt-4 max-w-[58ch] text-base leading-relaxed text-ink-secondary sm:text-[17px]">
             {OWNER_PROFILE.summary}
           </p>
 
@@ -285,7 +290,7 @@ export function HeroSection({
               rel="noopener noreferrer"
               onMouseEnter={() => play('hover')}
               onClick={() => play('click')}
-              className="liquid-glass specular-rim group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 text-sm font-medium text-ink-primary transition-colors hover:bg-white/[0.08] active:scale-[0.98]"
+              className="liquid-glass specular-rim group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 text-sm font-medium text-ink-primary transition-colors hover:bg-white/[0.09] active:scale-[0.98]"
             >
               <span>TikTok {OWNER_PROFILE.links.tiktokHandle}</span>
               <ArrowUpRight
@@ -296,7 +301,7 @@ export function HeroSection({
           </div>
         </div>
 
-        {/* Right column on PC / directly below CTAs on Mobile: interactive 3D Photonic Silicon Monolith */}
+        {/* Right column on PC / directly below CTAs on Mobile: interactive 3D Silicon Monolith */}
         <div className="hero-stagger order-2 flex items-center justify-center lg:col-span-5">
           <div className="relative flex w-full items-center justify-center">
             <SiliconMonolith3D />

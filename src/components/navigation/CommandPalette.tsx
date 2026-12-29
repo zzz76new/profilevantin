@@ -1,14 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Search,
   ExternalLink,
-  Compass,
   Mail,
   Home,
-  LayoutGrid,
   BookOpen,
   ShoppingBag,
   Send,
@@ -18,13 +17,13 @@ import {
   VolumeX,
   RotateCcw,
   Layers,
+  Shield,
   X,
 } from 'lucide-react';
 import { OWNER_PROFILE, type EcosystemProject } from '@/data/ecosystem';
 import { TELEGRAM_STORE_CONTACT } from '@/data/catalog';
 import { useSound } from '@/components/providers/SoundProvider';
 import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
-import type { NavSectionId } from '@/components/navigation/AdaptiveNavbar';
 import { cn } from '@/lib/utils';
 
 interface CommandAction {
@@ -40,17 +39,15 @@ interface CommandAction {
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
-  projects: EcosystemProject[];
-  onNavigate: (id: NavSectionId) => void;
-  onSelectProject: (project: EcosystemProject) => void;
-  onReplayIntro: () => void;
+  projects?: EcosystemProject[];
+  onSelectProject?: (project: EcosystemProject) => void;
+  onReplayIntro?: () => void;
 }
 
 export function CommandPalette({
   open,
   onClose,
-  projects,
-  onNavigate,
+  projects = [],
   onSelectProject,
   onReplayIntro,
 }: CommandPaletteProps) {
@@ -58,8 +55,10 @@ export function CommandPalette({
   const [activeIndex, setActiveIndex] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
   const { enabled, toggleSound, play } = useSound();
-  const { lockScroll, unlockScroll } = useSmoothScroll();
+  const { lockScroll, unlockScroll, scrollToElement } = useSmoothScroll();
 
   useEffect(() => {
     if (!open) return;
@@ -68,27 +67,98 @@ export function CommandPalette({
   }, [open, lockScroll, unlockScroll]);
 
   const actions = useMemo<CommandAction[]>(() => {
-    const comingSoonActions: CommandAction[] = projects
-      .filter((p) => p.status === 'coming_soon')
-      .map((p) => ({
-        id: `project-${p.id}`,
-        group: 'Lộ trình dự án',
-        label: `Xem lộ trình ${p.title}`,
-        hint: p.eta ?? 'Sắp ra mắt',
-        keywords: `${p.title} ${p.tagline} ${p.category} roadmap coming soon`,
-        icon: Layers,
-        run: () => {
-          onSelectProject(p);
-          onClose();
-        },
-      }));
+    const comingSoonActions: CommandAction[] = onSelectProject
+      ? projects
+          .filter((p) => p.status === 'coming_soon')
+          .map((p) => ({
+            id: `project-${p.id}`,
+            group: 'Lộ trình dự án',
+            label: `Xem lộ trình ${p.title}`,
+            hint: p.eta ?? 'Sắp ra mắt',
+            keywords: `${p.title} ${p.tagline} ${p.category} roadmap coming soon`,
+            icon: Layers,
+            run: () => {
+              onSelectProject(p);
+              onClose();
+            },
+          }))
+      : [];
 
-    return [
+    const list: CommandAction[] = [
+      {
+        id: 'route-home',
+        group: 'Các trang',
+        label: 'Trang chủ',
+        hint: '/',
+        keywords: 'home trang chu tong quan du an zzzstream tiktok',
+        icon: Home,
+        run: () => {
+          onClose();
+          if (pathname === '/') {
+            scrollToElement(0, 0);
+          } else {
+            router.push('/');
+          }
+        },
+      },
+      {
+        id: 'route-accounts',
+        group: 'Các trang',
+        label: 'Các loại tài khoản',
+        hint: '/tai-khoan',
+        keywords: 'ban acc tai khoan chatgpt claude gemini canva capcut netflix youtube spotify',
+        icon: ShoppingBag,
+        run: () => {
+          onClose();
+          router.push('/tai-khoan');
+        },
+      },
+      {
+        id: 'route-resources',
+        group: 'Các trang',
+        label: 'Skill AI & Tài liệu miễn phí',
+        hint: '/tai-nguyen',
+        keywords: 'skill ai tai lieu hoc thuat mien phi pdf word ppt txt apk exe link',
+        icon: BookOpen,
+        run: () => {
+          onClose();
+          router.push('/tai-nguyen');
+        },
+      },
+      {
+        id: 'route-contact',
+        group: 'Các trang',
+        label: 'Liên hệ trực tiếp',
+        hint: '/#contact',
+        keywords: 'contact form gui tin nhan email lien he',
+        icon: Mail,
+        run: () => {
+          onClose();
+          if (pathname === '/') {
+            const el = document.getElementById('contact');
+            if (el) scrollToElement(el, -76);
+          } else {
+            router.push('/#contact');
+          }
+        },
+      },
+      {
+        id: 'route-admin',
+        group: 'Quản trị',
+        label: 'Trang quản trị nội dung (Admin)',
+        hint: '/admin',
+        keywords: 'admin quan tri nhap tai lieu san pham database',
+        icon: Shield,
+        run: () => {
+          onClose();
+          router.push('/admin');
+        },
+      },
       {
         id: 'open-telegram',
         group: 'Liên kết nhanh',
         label: `Nhắn Telegram ${TELEGRAM_STORE_CONTACT.handle}`,
-        hint: 'Mua tài khoản & hỗ trợ',
+        hint: 'Hỏi giá & hỗ trợ',
         keywords: 'telegram zzzbyu mua acc tai khoan lien he',
         icon: Send,
         run: () => {
@@ -113,7 +183,7 @@ export function CommandPalette({
         group: 'Liên kết nhanh',
         label: 'Mở TikTok cá nhân',
         hint: OWNER_PROFILE.links.tiktokHandle,
-        keywords: 'tiktok 777666zzzst video social',
+        keywords: 'tiktok 777666zzzst nolovenolife video social',
         icon: ExternalLink,
         run: () => {
           window.open(OWNER_PROFILE.links.tiktok, '_blank', 'noopener,noreferrer');
@@ -129,73 +199,6 @@ export function CommandPalette({
         icon: ExternalLink,
         run: () => {
           window.open(OWNER_PROFILE.links.github, '_blank', 'noopener,noreferrer');
-          onClose();
-        },
-      },
-      {
-        id: 'nav-hero',
-        group: 'Điều hướng',
-        label: 'Trang chủ',
-        keywords: 'home hero tong quan 3d',
-        icon: Home,
-        run: () => {
-          onNavigate('hero');
-          onClose();
-        },
-      },
-      {
-        id: 'nav-ecosystem',
-        group: 'Điều hướng',
-        label: 'Hệ sinh thái dự án',
-        keywords: 'ecosystem bento du an',
-        icon: LayoutGrid,
-        run: () => {
-          onNavigate('ecosystem');
-          onClose();
-        },
-      },
-      {
-        id: 'nav-resources',
-        group: 'Điều hướng',
-        label: 'Skill AI & Tài liệu miễn phí',
-        keywords: 'skill ai tai lieu hoc thuat mien phi cmos verilog',
-        icon: BookOpen,
-        run: () => {
-          onNavigate('resources');
-          onClose();
-        },
-      },
-      {
-        id: 'nav-store',
-        group: 'Điều hướng',
-        label: 'Tài khoản & Gói dịch vụ',
-        hint: TELEGRAM_STORE_CONTACT.handle,
-        keywords: 'ban acc tai khoan chatgpt gemini canva youtube store',
-        icon: ShoppingBag,
-        run: () => {
-          onNavigate('store');
-          onClose();
-        },
-      },
-      {
-        id: 'nav-about',
-        group: 'Điều hướng',
-        label: 'Về mình',
-        keywords: 'about vi mach ban dan phan mem',
-        icon: Compass,
-        run: () => {
-          onNavigate('about');
-          onClose();
-        },
-      },
-      {
-        id: 'nav-contact',
-        group: 'Điều hướng',
-        label: 'Liên hệ',
-        keywords: 'contact form gui tin nhan',
-        icon: Mail,
-        run: () => {
-          onNavigate('contact');
           onClose();
         },
       },
@@ -223,7 +226,7 @@ export function CommandPalette({
       {
         id: 'copy-url',
         group: 'Tiện ích',
-        label: copiedId === 'url' ? 'Đã sao chép liên kết trang' : 'Sao chép liên kết trang',
+        label: copiedId === 'url' ? 'Đã sao chép liên kết trang' : 'Sao chép liên kết hiện tại',
         hint: 'Copy URL',
         keywords: 'copy link share url',
         icon: copiedId === 'url' ? Check : Copy,
@@ -249,7 +252,10 @@ export function CommandPalette({
           onClose();
         },
       },
-      {
+    ];
+
+    if (onReplayIntro) {
+      list.push({
         id: 'replay-intro',
         group: 'Tiện ích',
         label: 'Phát lại màn mở đầu 3D',
@@ -259,14 +265,18 @@ export function CommandPalette({
           onClose();
           onReplayIntro();
         },
-      },
-    ];
+      });
+    }
+
+    return list;
   }, [
     projects,
     copiedId,
     enabled,
+    pathname,
+    router,
+    scrollToElement,
     onClose,
-    onNavigate,
     onReplayIntro,
     onSelectProject,
     play,
@@ -356,7 +366,7 @@ export function CommandPalette({
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="liquid-glass-dock specular-rim relative z-10 w-full max-w-xl overflow-hidden rounded-[22px]"
           >
-            <div className="flex items-center gap-3 border-b border-white/[0.08] px-4 py-3.5">
+            <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
               <Search className="h-4 w-4 shrink-0 text-skyaccent" aria-hidden="true" />
               <input
                 ref={inputRef}
@@ -366,7 +376,7 @@ export function CommandPalette({
                   setQuery(e.target.value);
                   setActiveIndex(0);
                 }}
-                placeholder="Tìm dự án, tài liệu, gói tài khoản..."
+                placeholder="Tìm trang, tài khoản, tài liệu, admin..."
                 aria-label="Tìm kiếm lệnh nhanh"
                 className="w-full bg-transparent text-base text-ink-primary placeholder:text-ink-muted focus:outline-none sm:text-sm"
               />
@@ -376,7 +386,7 @@ export function CommandPalette({
                   play('close');
                   onClose();
                 }}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink-primary"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
                 aria-label="Đóng bảng lệnh"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -385,15 +395,13 @@ export function CommandPalette({
 
             <div data-lenis-prevent className="max-h-[58svh] overflow-y-auto overscroll-contain p-2">
               {grouped.length === 0 ? (
-                <div className="px-4 py-10 text-center text-sm text-ink-muted">
+                <div className="px-4 py-10 text-center text-sm text-ink-secondary">
                   Không tìm thấy lệnh phù hợp với &ldquo;{query}&rdquo;.
                 </div>
               ) : (
                 grouped.map(([group, entries]) => (
                   <div key={group} className="mb-2 last:mb-0">
-                    <div className="px-3 py-1.5 text-[11px] font-medium text-ink-muted">
-                      {group}
-                    </div>
+                    <div className="px-3 py-1.5 text-xs font-medium text-ink-muted">{group}</div>
                     {entries.map(({ item, index }) => {
                       const Icon = item.icon;
                       const selected = index === activeIndex;
@@ -412,8 +420,8 @@ export function CommandPalette({
                           className={cn(
                             'flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors',
                             selected
-                              ? 'bg-white/[0.08] text-ink-primary'
-                              : 'text-ink-secondary hover:bg-white/[0.05]'
+                              ? 'bg-white/[0.1] text-ink-primary'
+                              : 'text-ink-secondary hover:bg-white/[0.06]'
                           )}
                         >
                           <span className="flex items-center gap-3">
@@ -427,7 +435,7 @@ export function CommandPalette({
                             <span>{item.label}</span>
                           </span>
                           {item.hint && (
-                            <span className="hidden truncate font-mono text-[11px] text-ink-muted sm:inline">
+                            <span className="hidden truncate font-mono text-xs text-ink-muted sm:inline">
                               {item.hint}
                             </span>
                           )}
@@ -439,7 +447,7 @@ export function CommandPalette({
               )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-white/[0.06] px-4 py-2 text-[11px] text-ink-muted">
+            <div className="flex items-center justify-between border-t border-white/10 px-4 py-2.5 text-xs text-ink-muted">
               <span>Dùng ↑ ↓ để chọn · Enter để mở</span>
               <span className="font-mono">ESC</span>
             </div>

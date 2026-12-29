@@ -19,8 +19,8 @@ export default async function HomePage() {
   return (
     <ProfileHubClient
       initialProjects={projects}
-      initialOffers={offers}
-      initialResources={resources}
+      accountCount={offers.length}
+      resourceCount={resources.length}
       initialStatus={initialStatus}
       media={media}
     />

@@ -4,11 +4,13 @@ import {
   type AccountCategory,
   type AccountOffer,
   type FreeResource,
+  type ResourceFormat,
   type ResourceKind,
 } from '@/data/catalog';
 
 export type AccountFilter = 'all' | AccountCategory;
 export type ResourceFilter = 'all' | ResourceKind;
+export type ResourceFormatFilter = 'all' | ResourceFormat;
 
 function normalizeText(value: string): string {
   return value
@@ -26,9 +28,15 @@ export async function getAccountOffers(category: AccountFilter = 'all'): Promise
 
 export async function getFreeResources(
   kind: ResourceFilter = 'all',
-  query = ''
+  query = '',
+  format: ResourceFormatFilter = 'all'
 ): Promise<FreeResource[]> {
   let items = kind === 'all' ? [...FREE_RESOURCES] : FREE_RESOURCES.filter((r) => r.kind === kind);
+
+  if (format !== 'all') {
+    items = items.filter((r) => r.format === format);
+  }
+
   const q = normalizeText(query);
   if (!q) return items;
 

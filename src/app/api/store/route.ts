@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
       return apiError(
         400,
         'INVALID_QUERY',
-        'Tham số category chỉ chấp nhận: all, ai, study, media hoặc custom.',
+        'Tham số category chỉ chấp nhận: all, ai, design, study, media hoặc custom.',
         {
           requestId,
           fieldErrors: parsed.error.flatten().fieldErrors,

@@ -46,12 +46,12 @@ export function AboutCraftSection({ hardwareImageSrc }: AboutCraftSectionProps) 
     <section
       id="about"
       ref={sectionRef}
-      className="cv-section mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
+      className="cv-section mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-16 sm:px-8 md:py-20"
     >
-      <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <h2
           className="font-semibold tracking-[-0.025em] text-ink-primary"
-          style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)', lineHeight: 1.15 }}
+          style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.4rem)', lineHeight: 1.15 }}
         >
           Về mình
         </h2>
@@ -65,41 +65,40 @@ export function AboutCraftSection({ hardwareImageSrc }: AboutCraftSectionProps) 
             className="craft-trace"
             d="M4 16 H58 L72 6 H142 L156 16 H216"
             fill="none"
-            stroke="rgba(186,230,253,0.4)"
-            strokeWidth="1.2"
+            stroke="rgba(186,230,253,0.45)"
+            strokeWidth="1.3"
           />
-          <circle cx="72" cy="6" r="2.2" fill="#7DD3FC" />
-          <circle cx="156" cy="16" r="2.2" fill="#E2E8F0" />
+          <circle cx="72" cy="6" r="2.4" fill="#7DD3FC" />
+          <circle cx="156" cy="16" r="2.4" fill="#E2E8F0" />
         </svg>
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <LiquidCard interactiveTilt={false} className="p-6 sm:p-8 lg:col-span-7">
           <div className="flex h-full flex-col justify-between gap-6">
-            <div className="space-y-4 text-[15px] leading-relaxed text-ink-secondary">
+            <div className="space-y-4 text-base leading-relaxed text-ink-secondary">
               <p>
-                Mình đang theo học ngành <span className="text-ink-primary">{OWNER_PROFILE.major}</span>.
-                Ngoài giờ trên lớp với mạch số, Verilog và điện tử cơ bản, mình thích dành thời gian
-                tự xây những trang web gọn, dễ dùng cho bản thân và bạn bè.
+                Mình là sinh viên <span className="font-medium text-ink-primary">{OWNER_PROFILE.major}</span>.
+                Ngoài phần cứng, mạch số và Verilog trên lớp, mình thích tự dựng web cá nhân và sản xuất video ngắn.
               </p>
               <p>
-                Trang này là nơi mình gom lại các sản phẩm đang chạy như <span className="text-ink-primary">ZzzStream</span>,
-                kênh <span className="text-ink-primary">TikTok</span> cá nhân và mấy dự án nhỏ đang làm dần mỗi tuần.
+                Website này tổng hợp các dự án đang chạy (<span className="font-medium text-ink-primary">ZzzStream</span>,{' '}
+                <span className="font-medium text-ink-primary">TikTok</span>), danh mục tài khoản hỗ trợ qua Telegram và kho tài liệu miễn phí.
               </p>
             </div>
 
-            <dl className="grid grid-cols-1 gap-4 border-t border-white/[0.08] pt-5 sm:grid-cols-3">
+            <dl className="grid grid-cols-1 gap-4 border-t border-white/10 pt-5 sm:grid-cols-3">
               <div>
-                <dt className="text-[11px] text-ink-muted">Chuyên ngành</dt>
-                <dd className="mt-1 text-sm font-medium text-ink-primary">Vi mạch &amp; Điện tử</dd>
+                <dt className="text-xs font-medium text-ink-muted">Chuyên ngành</dt>
+                <dd className="mt-1 text-sm font-semibold text-ink-primary">Vi mạch &amp; Điện tử</dd>
               </div>
               <div>
-                <dt className="text-[11px] text-ink-muted">Đang vận hành</dt>
-                <dd className="mt-1 text-sm font-medium text-ink-primary">ZzzStream</dd>
+                <dt className="text-xs font-medium text-ink-muted">Đang vận hành</dt>
+                <dd className="mt-1 text-sm font-semibold text-ink-primary">ZzzStream &amp; TikTok</dd>
               </div>
               <div>
-                <dt className="text-[11px] text-ink-muted">Khu vực</dt>
-                <dd className="mt-1 text-sm font-medium text-ink-primary">{OWNER_PROFILE.location}</dd>
+                <dt className="text-xs font-medium text-ink-muted">Khu vực</dt>
+                <dd className="mt-1 text-sm font-semibold text-ink-primary">{OWNER_PROFILE.location}</dd>
               </div>
             </dl>
           </div>
@@ -113,7 +112,7 @@ export function AboutCraftSection({ hardwareImageSrc }: AboutCraftSectionProps) 
               sizes="(max-width: 1024px) 100vw, 42vw"
               fallback={
                 <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#14171f] to-[#0a0b0e]">
-                  <span className="font-mono text-xs text-ink-muted">Silicon · Hardware</span>
+                  <span className="font-mono text-xs text-ink-secondary">Silicon · Hardware</span>
                 </div>
               }
             />
@@ -126,14 +125,14 @@ export function AboutCraftSection({ hardwareImageSrc }: AboutCraftSectionProps) 
       </div>
 
       {/* Infinite marquee with feathered edges */}
-      <div className="marquee-container marquee-fade mt-10 overflow-hidden py-2">
+      <div className="marquee-container marquee-fade mt-8 overflow-hidden py-2">
         <div className="marquee-track flex items-center gap-2.5">
           {marqueeLoop.map((skill, idx) => (
             <span
               key={`${skill}-${idx}`}
-              className="liquid-glass-subtle inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium text-ink-secondary"
+              className="liquid-glass-subtle inline-flex shrink-0 items-center gap-2 rounded-full border border-white/15 px-4 py-1.5 text-xs font-medium text-ink-primary/90"
             >
-              <span className="h-1 w-1 rounded-full bg-skyaccent/65" aria-hidden="true" />
+              <span className="h-1.5 w-1.5 rounded-full bg-skyaccent/80" aria-hidden="true" />
               {skill}
             </span>
           ))}

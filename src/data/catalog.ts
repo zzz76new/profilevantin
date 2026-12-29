@@ -1,40 +1,89 @@
-export type AccountCategory = 'ai' | 'study' | 'media' | 'custom';
+export type AccountCategory = 'ai' | 'design' | 'study' | 'media' | 'custom';
 export type AccountStatus = 'available' | 'limited' | 'contact';
 
 export interface AccountOffer {
   id: string;
   title: string;
+  logo: string;
   category: AccountCategory;
   categoryLabel: string;
   status: AccountStatus;
   statusLabel: string;
-  priceNote: string;
   summary: string;
-  perks: string[];
   telegramPrefill: string;
 }
 
-export type ResourceKind = 'skill' | 'academic';
+export type ResourceKind = 'skill' | 'academic' | 'link';
+
+export const RESOURCE_FORMATS = [
+  'LINK',
+  'SKILL',
+  'PDF',
+  'DOCX',
+  'PPTX',
+  'TXT',
+  'APK',
+  'EXE',
+  'ZIP',
+] as const;
+
+export type ResourceFormat = (typeof RESOURCE_FORMATS)[number];
+
+export const RESOURCE_FORMAT_META: Record<
+  ResourceFormat,
+  { label: string; shortLabel: string; ext: string }
+> = {
+  LINK: { label: 'Liên kết web', shortLabel: 'LINK', ext: 'URL' },
+  SKILL: { label: 'Skill AI (.md)', shortLabel: 'SKILL', ext: '.md' },
+  PDF: { label: 'Tài liệu PDF', shortLabel: 'PDF', ext: '.pdf' },
+  DOCX: { label: 'Word (.docx)', shortLabel: 'WORD', ext: '.docx' },
+  PPTX: { label: 'Slide (.pptx)', shortLabel: 'PPT', ext: '.pptx' },
+  TXT: { label: 'Ghi chú (.txt)', shortLabel: 'TXT', ext: '.txt' },
+  APK: { label: 'Ứng dụng Android', shortLabel: 'APK', ext: '.apk' },
+  EXE: { label: 'Phần mềm Windows', shortLabel: 'EXE', ext: '.exe' },
+  ZIP: { label: 'Gói nén (.zip)', shortLabel: 'ZIP', ext: '.zip' },
+};
 
 export interface FreeResource {
   id: string;
   slug: string;
   kind: ResourceKind;
   title: string;
-  format: string;
+  format: ResourceFormat;
   tag: string;
   summary: string;
   updatedAt: string;
+  fileSize?: string | null;
   highlights: string[];
-  snippetTitle: string;
-  snippet: string;
+  snippetTitle?: string | null;
+  snippet?: string | null;
   externalUrl?: string | null;
+  downloadUrl?: string | null;
 }
+
+export const AVAILABLE_APP_LOGOS = [
+  { id: 'openai', label: 'ChatGPT / OpenAI', src: '/logos/openai.svg' },
+  { id: 'claude', label: 'Claude', src: '/logos/claude.svg' },
+  { id: 'gemini', label: 'Google Gemini', src: '/logos/gemini.svg' },
+  { id: 'perplexity', label: 'Perplexity', src: '/logos/perplexity.svg' },
+  { id: 'cursor', label: 'Cursor', src: '/logos/cursor.svg' },
+  { id: 'copilot', label: 'GitHub Copilot', src: '/logos/copilot.svg' },
+  { id: 'canva', label: 'Canva', src: '/logos/canva.svg' },
+  { id: 'capcut', label: 'CapCut', src: '/logos/capcut.svg' },
+  { id: 'figma', label: 'Figma', src: '/logos/figma.svg' },
+  { id: 'notion', label: 'Notion', src: '/logos/notion.svg' },
+  { id: 'duolingo', label: 'Duolingo', src: '/logos/duolingo.svg' },
+  { id: 'youtube', label: 'YouTube', src: '/logos/youtube.svg' },
+  { id: 'spotify', label: 'Spotify', src: '/logos/spotify.svg' },
+  { id: 'netflix', label: 'Netflix', src: '/logos/netflix.svg' },
+  { id: 'tiktok', label: 'TikTok', src: '/logos/tiktok.svg' },
+  { id: 'telegram', label: 'Telegram / Khác', src: '/logos/telegram.svg' },
+] as const;
 
 export const TELEGRAM_STORE_CONTACT = {
   handle: '@zzzbyu',
   url: 'https://t.me/zzzbyu',
-  note: 'Giao dịch, báo giá và hỗ trợ bảo hành trực tiếp qua Telegram.',
+  note: 'Báo giá, kích hoạt và bảo hành trực tiếp qua Telegram.',
 } as const;
 
 export function buildTelegramOrderUrl(prefillText: string): string {
@@ -43,110 +92,179 @@ export function buildTelegramOrderUrl(prefillText: string): string {
 }
 
 /**
- * Danh sách gói tài khoản — chỉ cần sửa hoặc thêm object tại đây
- * là giao diện và API `/api/store` tự động cập nhật.
+ * Danh sách tài khoản — chỉ hiển thị logo, tên, trạng thái và công dụng.
+ * Không công khai giá; mọi báo giá trao đổi trực tiếp qua Telegram @zzzbyu.
  */
 export const ACCOUNT_OFFERS: readonly AccountOffer[] = [
   {
     id: 'chatgpt-plus',
     title: 'ChatGPT Plus / Pro',
+    logo: '/logos/openai.svg',
     category: 'ai',
-    categoryLabel: 'AI & Công cụ',
+    categoryLabel: 'AI',
     status: 'available',
     statusLabel: 'Sẵn hàng',
-    priceNote: 'Nhắn để xem giá tốt',
-    summary: 'Hỗ trợ học tập, lập trình, phân tích tài liệu và dùng đầy đủ model mới.',
-    perks: [
-      'Nâng cấp chính chủ hoặc tài khoản cấp sẵn',
-      'Hỗ trợ xử lý nhanh nếu có sự cố',
-      'Bảo hành rõ ràng đúng thời hạn gói',
-    ],
+    summary: 'Hỗ trợ học tập, lập trình, phân tích tài liệu và dùng đầy đủ các mô hình mới nhất.',
     telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói ChatGPT Plus / Pro.',
   },
   {
+    id: 'claude-pro',
+    title: 'Claude Pro',
+    logo: '/logos/claude.svg',
+    category: 'ai',
+    categoryLabel: 'AI',
+    status: 'available',
+    statusLabel: 'Sẵn hàng',
+    summary: 'Đọc hiểu tài liệu dài, viết code sạch và xử lý bài toán kỹ thuật chuyên sâu.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói Claude Pro.',
+  },
+  {
     id: 'gemini-google-ai',
-    title: 'Google AI / Gemini & Drive',
+    title: 'Google AI / Gemini Pro',
+    logo: '/logos/gemini.svg',
     category: 'ai',
-    categoryLabel: 'AI & Công cụ',
+    categoryLabel: 'AI',
     status: 'available',
     statusLabel: 'Sẵn hàng',
-    priceNote: 'Nhắn để xem giá tốt',
-    summary: 'Dùng Gemini bản cao cấp kèm dung lượng Google One ổn định cho lưu trữ.',
-    perks: [
-      'Phù hợp học tập, làm báo cáo và lưu tài liệu',
-      'Hướng dẫn kích hoạt gọn gàng trong vài phút',
-      'Hỗ trợ trọn thời gian sử dụng',
-    ],
-    telegramPrefill: 'Chào Tín, mình muốn hỏi mua gói Google AI / Gemini.',
+    summary: 'Dùng Gemini cao cấp kèm dung lượng Google One ổn định để lưu tài liệu và Drive.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói Google AI / Gemini Pro.',
   },
   {
-    id: 'cursor-dev-tools',
-    title: 'Cursor / GitHub Copilot',
+    id: 'perplexity-pro',
+    title: 'Perplexity Pro',
+    logo: '/logos/perplexity.svg',
     category: 'ai',
-    categoryLabel: 'AI & Công cụ',
+    categoryLabel: 'AI',
     status: 'available',
     statusLabel: 'Sẵn hàng',
-    priceNote: 'Nhắn để xem giá tốt',
-    summary: 'Trợ lý viết code và gỡ lỗi cho sinh viên IT, kỹ thuật và làm dự án cá nhân.',
-    perks: [
-      'Dùng trực tiếp trong IDE quen thuộc',
-      'Tư vấn chọn gói hợp nhu cầu code thực tế',
-      'Hỗ trợ nhanh qua Telegram @zzzbyu',
-    ],
-    telegramPrefill: 'Chào Tín, mình cần tư vấn gói Cursor / Copilot.',
+    summary: 'Tìm kiếm nghiên cứu có trích dẫn nguồn, tổng hợp tài liệu học thuật nhanh.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói Perplexity Pro.',
   },
   {
-    id: 'canva-study-pack',
-    title: 'Canva Pro & Bộ học tập',
+    id: 'cursor-pro',
+    title: 'Cursor Pro',
+    logo: '/logos/cursor.svg',
+    category: 'ai',
+    categoryLabel: 'AI',
+    status: 'available',
+    statusLabel: 'Sẵn hàng',
+    summary: 'IDE tích hợp AI đọc hiểu toàn dự án, sinh code và gỡ lỗi nhanh cho lập trình viên.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói Cursor Pro.',
+  },
+  {
+    id: 'github-copilot',
+    title: 'GitHub Copilot',
+    logo: '/logos/copilot.svg',
+    category: 'ai',
+    categoryLabel: 'AI',
+    status: 'available',
+    statusLabel: 'Sẵn hàng',
+    summary: 'Gợi ý code và chat kỹ thuật trực tiếp trong VS Code, JetBrains.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói GitHub Copilot.',
+  },
+  {
+    id: 'canva-pro',
+    title: 'Canva Pro',
+    logo: '/logos/canva.svg',
+    category: 'design',
+    categoryLabel: 'Thiết kế',
+    status: 'available',
+    statusLabel: 'Sẵn hàng',
+    summary: 'Làm slide thuyết trình, poster, CV, tách nền ảnh và dùng toàn bộ kho mẫu Pro.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói Canva Pro.',
+  },
+  {
+    id: 'capcut-pro',
+    title: 'CapCut Pro',
+    logo: '/logos/capcut.svg',
+    category: 'design',
+    categoryLabel: 'Thiết kế',
+    status: 'available',
+    statusLabel: 'Sẵn hàng',
+    summary: 'Dựng video ngắn, tạo phụ đề tự động, hiệu ứng Pro và xuất video không watermark.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói CapCut Pro.',
+  },
+  {
+    id: 'figma-pro',
+    title: 'Figma Professional',
+    logo: '/logos/figma.svg',
+    category: 'design',
+    categoryLabel: 'Thiết kế',
+    status: 'available',
+    statusLabel: 'Sẵn hàng',
+    summary: 'Thiết kế UI/UX, tạo prototype tương tác và làm việc nhóm không giới hạn dự án.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói Figma Professional.',
+  },
+  {
+    id: 'notion-plus',
+    title: 'Notion Plus',
+    logo: '/logos/notion.svg',
     category: 'study',
     categoryLabel: 'Học tập',
     status: 'available',
     statusLabel: 'Sẵn hàng',
-    priceNote: 'Giá sinh viên',
-    summary: 'Làm slide thuyết trình, poster, đồ họa nhanh và các công cụ hỗ trợ học nhóm.',
-    perks: [
-      'Kích hoạt trực tiếp vào mail cá nhân',
-      'Ổn định, giữ nguyên toàn bộ thiết kế cũ',
-      'Hỗ trợ cài đặt & đổi nhóm nếu lỗi',
-    ],
-    telegramPrefill: 'Chào Tín, mình muốn hỏi gói Canva Pro / công cụ học tập.',
+    summary: 'Quản lý ghi chú môn học, lịch trình đồ án và lưu trữ file không giới hạn.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói Notion Plus.',
   },
   {
-    id: 'media-premium',
-    title: 'YouTube / Spotify / Netflix',
+    id: 'duolingo-super',
+    title: 'Duolingo Super',
+    logo: '/logos/duolingo.svg',
+    category: 'study',
+    categoryLabel: 'Học tập',
+    status: 'available',
+    statusLabel: 'Sẵn hàng',
+    summary: 'Học ngoại ngữ không quảng cáo, không giới hạn lượt sai và luyện ôn tập trung.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói Duolingo Super.',
+  },
+  {
+    id: 'youtube-premium',
+    title: 'YouTube Premium',
+    logo: '/logos/youtube.svg',
     category: 'media',
     categoryLabel: 'Giải trí',
     status: 'available',
     statusLabel: 'Sẵn hàng',
-    priceNote: 'Theo tháng / năm',
-    summary: 'Xem video không quảng cáo, nghe nhạc chất lượng cao, dùng mượt nhiều thiết bị.',
-    perks: [
-      'Dùng trên điện thoại, laptop và TV',
-      'Không bị gián đoạn giữa chừng',
-      'Bảo hành xuyên suốt chu kỳ gói',
-    ],
-    telegramPrefill: 'Chào Tín, mình muốn hỏi gói YouTube / Spotify / Netflix.',
+    summary: 'Xem video không quảng cáo, phát nhạc nền khi tắt màn hình kèm YouTube Music.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói YouTube Premium.',
+  },
+  {
+    id: 'spotify-premium',
+    title: 'Spotify Premium',
+    logo: '/logos/spotify.svg',
+    category: 'media',
+    categoryLabel: 'Giải trí',
+    status: 'available',
+    statusLabel: 'Sẵn hàng',
+    summary: 'Nghe nhạc chất lượng cao không quảng cáo và tải playlist nghe ngoại tuyến.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói Spotify Premium.',
+  },
+  {
+    id: 'netflix-4k',
+    title: 'Netflix 4K Ultra HD',
+    logo: '/logos/netflix.svg',
+    category: 'media',
+    categoryLabel: 'Giải trí',
+    status: 'available',
+    statusLabel: 'Sẵn hàng',
+    summary: 'Xem phim và series bản quyền chuẩn 4K HDR trên TV, máy tính và điện thoại.',
+    telegramPrefill: 'Chào Tín, mình muốn hỏi giá gói Netflix 4K.',
   },
   {
     id: 'custom-request',
-    title: 'Đặt gói theo yêu cầu',
+    title: 'Đặt theo yêu cầu',
+    logo: '/logos/telegram.svg',
     category: 'custom',
     categoryLabel: 'Theo yêu cầu',
     status: 'contact',
     statusLabel: 'Liên hệ',
-    priceNote: 'Báo giá trực tiếp',
-    summary: 'Cần tài khoản phần mềm, dịch vụ học tập hay công cụ khác? Nhắn tên gói mình kiểm tra giúp.',
-    perks: [
-      'Báo rõ tình trạng gói trước khi giao dịch',
-      'Không phát sinh phí ẩn',
-      'Phản hồi nhanh trên Telegram @zzzbyu',
-    ],
+    summary: 'Cần tài khoản phần mềm, dịch vụ học tập hoặc ứng dụng khác? Nhắn tên app để kiểm tra.',
     telegramPrefill: 'Chào Tín, mình muốn hỏi mua gói tài khoản theo yêu cầu: ',
   },
 ];
 
 /**
- * Kho Skill AI & Tài liệu học thuật miễn phí — dễ mở rộng chỉ bằng thêm object.
+ * Kho Skill AI, Tài liệu học thuật & Link/File miễn phí (hỗ trợ LINK, SKILL, PDF, DOCX, PPTX, TXT, APK, EXE, ZIP).
  */
 export const FREE_RESOURCES: readonly FreeResource[] = [
   {
@@ -154,32 +272,35 @@ export const FREE_RESOURCES: readonly FreeResource[] = [
     slug: 'skill-liquid-glass-ui',
     kind: 'skill',
     title: 'Skill thiết kế UI tối giản & Liquid Glass',
-    format: 'SKILL.md',
+    format: 'SKILL',
     tag: 'Frontend AI',
-    summary: 'Bộ nguyên tắc chống "web mùi AI": bảng màu trầm tiết chế, kính lỏng vật lý và tối ưu Mobile/PC.',
+    summary: 'Bộ nguyên tắc thiết kế kính lỏng trầm sạch, tránh màu neon chói và tối ưu PC/Mobile.',
     updatedAt: '12/2026',
+    fileSize: '4 KB',
     highlights: [
-      'Cấm neon chói, gradient tím-xanh và bố cục sáo rỗng',
+      'Bảng màu Đen – Trắng – Xanh da trời nhẹ tiết chế',
       'Quy chuẩn vùng chạm >= 44px và tắt hiệu ứng chuột trên mobile',
-      'Dán trực tiếp vào System Prompt hoặc file SKILL.md cho Agent',
+      'Dán trực tiếp vào System Prompt hoặc file SKILL.md',
     ],
-    snippetTitle: 'Mẫu chỉ dẫn cốt lõi (copy dùng cho AI Agent)',
+    snippetTitle: 'SKILL.md — Liquid Glass & Minimal UI',
     snippet: `# UI Minimalist & Liquid Glass Rule
 - Palette: #09090B background, #FAFAFA text, #7DD3FC muted accent (<= 10%).
 - Ban: neon glow, purple/magenta gradients, rainbow borders, AI filler copy.
-- Glass: neutral translucent fill + 1px top specular rim + blur(20px) desktop / blur(12px) mobile.
+- Glass: neutral translucent fill + 1px top specular rim + blur(10-18px).
 - Mobile: touch target >= 44x44px, overflow-x: clip, disable mouse tilt & Lenis on touch.`,
     externalUrl: 'https://github.com/zzz76new/profilevantin',
+    downloadUrl: null,
   },
   {
     id: 'skill-gsap-performance',
     slug: 'skill-gsap-performance',
     kind: 'skill',
     title: 'Skill GSAP Motion chuẩn 60fps',
-    format: 'SKILL.md',
+    format: 'SKILL',
     tag: 'Animation',
     summary: 'Cách dùng GSAP Timeline, SplitText, DrawSVG và gsap.matchMedia() gọn mượt không tụt FPS.',
     updatedAt: '12/2026',
+    fileSize: '3 KB',
     highlights: [
       'Chỉ animate transform (x, y, scale) và opacity/autoAlpha',
       'Dùng gsap.quickTo() cho hiệu ứng bám chuột thay vì tạo tween mới',
@@ -200,22 +321,24 @@ mm.add(
 );
 return () => mm.revert();`,
     externalUrl: null,
+    downloadUrl: null,
   },
   {
     id: 'skill-nextjs-owasp',
     slug: 'skill-nextjs-owasp',
     kind: 'skill',
     title: 'Checklist bảo mật Backend Next.js (OWASP)',
-    format: 'Checklist',
+    format: 'TXT',
     tag: 'Backend Security',
     summary: 'Khung kiểm tra nhanh CSP, CSRF Origin, chống SSRF allowlist, giới hạn body 8KB và Rate-Limit.',
     updatedAt: '12/2026',
+    fileSize: '5 KB',
     highlights: [
       'Tắt poweredByHeader và gắn đủ Security Headers trong middleware',
       'Đọc stream body có giới hạn byte để tránh giả mạo Content-Length',
       'Chặn spam bằng Honeypot + Min Fill-Time + SHA-256 Dedupe + Sliding Window',
     ],
-    snippetTitle: 'Các lớp bảo vệ chuẩn cho POST API',
+    snippetTitle: '6 lớp bảo vệ chuẩn cho POST API',
     snippet: `1. Verify Content-Type === application/json (else 415)
 2. Verify Origin / Referer matches host (else 403)
 3. Stream-read body with hard byte cap <= 8KB (else 413)
@@ -223,77 +346,28 @@ return () => mm.revert();`,
 5. Validate & sanitize payload via Zod + Unicode NFC (else 400)
 6. Check honeypot + min fill time >= 2s + SHA-256 duplicate window (409)`,
     externalUrl: 'https://github.com/zzz76new/profilevantin',
-  },
-  {
-    id: 'skill-video-workflow',
-    slug: 'skill-video-workflow',
-    kind: 'skill',
-    title: 'Workflow AI viết kịch bản & phân cảnh ngắn',
-    format: 'Workflow',
-    tag: 'Content AI',
-    summary: 'Quy trình 4 bước từ ý tưởng → hook 3 giây đầu → kịch bản đọc tự nhiên → phân cảnh dọc 9:16.',
-    updatedAt: '12/2026',
-    highlights: [
-      'Mở đầu thẳng vào vấn đề trong 2–3 giây đầu, bỏ lời chào dài',
-      'Mỗi câu ngắn 10–16 từ để đọc lên nghe tự nhiên không hụt hơi',
-      'Tách rõ cột Lời đọc – Hình ảnh – Âm thanh để dựng nhanh',
-    ],
-    snippetTitle: 'Khung prompt tạo kịch bản ngắn 60s',
-    snippet: `Vai trò: Biên tập video ngắn 9:16.
-Chủ đề: [Điền chủ đề]
-Yêu cầu:
-- 3 giây đầu: Hook gây tò mò hoặc nêu kết quả thật, không chào hỏi.
-- Thân bài: 3 ý rõ ràng, mỗi câu tối đa 15 từ, văn nói tự nhiên.
-- Kết: 1 câu chốt gọn hoặc câu hỏi mở để người xem bình luận.
-Xuất bảng 3 cột: [Giây] | [Lời đọc] | [Gợi ý hình ảnh/SFX].`,
-    externalUrl: null,
-  },
-  {
-    id: 'doc-digital-logic',
-    slug: 'doc-digital-logic',
-    kind: 'academic',
-    title: 'Tổng hợp Logic Số & Mạch tổ hợp',
-    format: 'Tài liệu',
-    tag: 'Điện tử số',
-    summary: 'Ghi chú ôn nhanh đại số Boolean, bìa Karnaugh, bộ mã hóa/giải mã, Flip-Flop và máy trạng thái FSM.',
-    updatedAt: '12/2026',
-    highlights: [
-      'Tóm tắt quy tắc rút gọn De Morgan và nhóm ô bìa Karnaugh 4 biến',
-      'Bảng chân trị so sánh SR, D, JK, T Flip-Flop dễ nhớ khi đi thi',
-      'Phân biệt nhanh máy trạng thái Moore và Mealy kèm ví dụ',
-    ],
-    snippetTitle: 'Tóm tắt nhanh Flip-Flop & Biến đổi De Morgan',
-    snippet: `# De Morgan
-!(A · B) = !A + !B
-!(A + B) = !A · !B
-
-# Phương trình đặc trưng Flip-Flop
-- D-FF : Q(t+1) = D
-- T-FF : Q(t+1) = T ⊕ Q(t)
-- JK-FF: Q(t+1) = J·!Q(t) + !K·Q(t)
-- Moore: Output phụ thuộc chỉ trạng thái hiện tại.
-- Mealy: Output phụ thuộc trạng thái hiện tại + Input.`,
-    externalUrl: null,
+    downloadUrl: null,
   },
   {
     id: 'doc-cmos-basics',
     slug: 'doc-cmos-basics',
     kind: 'academic',
     title: 'Nhập môn Thiết kế Vi mạch CMOS',
-    format: 'Tài liệu',
+    format: 'PDF',
     tag: 'Vi mạch bán dẫn',
-    summary: 'Cơ bản về NMOS/PMOS, cổng đảo CMOS Inverter, lưới kéo lên/kéo xuống (PUN/PDN) và công suất động.',
+    summary: 'Tóm tắt NMOS/PMOS, CMOS Inverter, lưới PUN/PDN, công suất động và điều kiện timing.',
     updatedAt: '12/2026',
+    fileSize: 'Bản tóm tắt',
     highlights: [
       'Quy tắc ghép mạch PUN (PMOS) đối ngẫu với PDN (NMOS)',
-      'Công thức công suất động P = α · C_L · V_DD² · f và cách giảm tiêu thụ',
-      'Lưu ý cơ bản về setup time, hold time và độ trễ lan truyền',
+      'Công thức công suất động P = α · C_L · V_DD² · f',
+      'Điều kiện Setup Time và Hold Time khi tổng hợp mạch',
     ],
-    snippetTitle: 'Công thức trọng tâm CMOS Inverter & Timing',
+    snippetTitle: 'Công thức trọng tâm CMOS & Timing',
     snippet: `# Công suất động CMOS
 P_dynamic = alpha * C_L * (V_DD ^ 2) * f_clk
 
-# Điều kiện Timing (không vi phạm)
+# Điều kiện Timing
 - Setup: T_clk >= t_cq + t_comb_max + t_setup
 - Hold : t_cq_min + t_comb_min >= t_hold
 
@@ -301,22 +375,51 @@ P_dynamic = alpha * C_L * (V_DD ^ 2) * f_clk
 - Series NMOS (AND)  <-> Parallel PMOS
 - Parallel NMOS (OR) <-> Series PMOS`,
     externalUrl: null,
+    downloadUrl: null,
+  },
+  {
+    id: 'doc-digital-logic',
+    slug: 'doc-digital-logic',
+    kind: 'academic',
+    title: 'Tổng hợp Logic Số & Mạch tuần tự',
+    format: 'DOCX',
+    tag: 'Điện tử số',
+    summary: 'Ghi chú ôn nhanh đại số Boolean, bìa Karnaugh, Flip-Flop và máy trạng thái Moore / Mealy.',
+    updatedAt: '12/2026',
+    fileSize: 'Bản tóm tắt',
+    highlights: [
+      'Quy tắc rút gọn De Morgan và nhóm ô bìa Karnaugh 4 biến',
+      'Phương trình đặc trưng SR, D, JK, T Flip-Flop',
+      'Phân biệt máy trạng thái Moore và Mealy',
+    ],
+    snippetTitle: 'Tóm tắt nhanh Flip-Flop & De Morgan',
+    snippet: `# De Morgan
+!(A · B) = !A + !B
+!(A + B) = !A · !B
+
+# Phương trình đặc trưng Flip-Flop
+- D-FF : Q(t+1) = D
+- T-FF : Q(t+1) = T ⊕ Q(t)
+- JK-FF: Q(t+1) = J·!Q(t) + !K·Q(t)`,
+    externalUrl: null,
+    downloadUrl: null,
   },
   {
     id: 'doc-verilog-handbook',
     slug: 'doc-verilog-handbook',
     kind: 'academic',
     title: 'Sổ tay Verilog / RTL cơ bản',
-    format: 'Code mẫu',
+    format: 'TXT',
     tag: 'Vi mạch số',
-    summary: 'Mẫu chuẩn viết mạch tổ hợp vs mạch tuần tự, tránh tạo latch ngoài ý muốn và khung testbench cơ bản.',
+    summary: 'Mẫu chuẩn viết mạch tổ hợp vs tuần tự, tránh tạo latch ẩn và khung testbench.',
     updatedAt: '12/2026',
+    fileSize: '2 KB',
     highlights: [
-      'Dùng blocking (=) trong always @(*) và non-blocking (<=) trong always @(posedge clk)',
+      'Blocking (=) trong always @(*) và non-blocking (<=) trong always @(posedge clk)',
       'Luôn có nhánh default trong case / else trong if để tránh latch ẩn',
-      'Khung testbench tạo xung clock & kiểm tra waveform nhanh',
+      'Mẫu bộ đếm đồng bộ 4-bit chuẩn tổng hợp',
     ],
-    snippetTitle: 'Mẫu bộ đếm đồng bộ 4-bit (Verilog chuẩn tổng hợp)',
+    snippetTitle: 'counter4.v — Bộ đếm đồng bộ 4-bit',
     snippet: `module counter4 (
   input  wire       clk,
   input  wire       rst_n,
@@ -331,20 +434,22 @@ P_dynamic = alpha * C_L * (V_DD ^ 2) * f_clk
   end
 endmodule`,
     externalUrl: null,
+    downloadUrl: null,
   },
   {
-    id: 'doc-rc-rlc-electronics',
-    slug: 'doc-rc-rlc-electronics',
+    id: 'doc-rc-rlc-slides',
+    slug: 'doc-rc-rlc-slides',
     kind: 'academic',
-    title: 'Mạch Điện tử & Bộ lọc RC / RLC',
-    format: 'Tóm tắt',
+    title: 'Công thức mạch RC / RLC & Phòng Lab',
+    format: 'PPTX',
     tag: 'Điện tử cơ bản',
-    summary: 'Công thức nhanh cầu phân áp, tần số cắt bộ lọc thông thấp/cao, cộng hưởng RLC và điện trở LED.',
+    summary: 'Cầu phân áp, tần số cắt bộ lọc RC, cộng hưởng RLC và chọn điện trở hạn dòng LED.',
     updatedAt: '12/2026',
+    fileSize: 'Bản tóm tắt',
     highlights: [
-      'Tính nhanh tần số cắt -3dB cho mạch lọc RC bậc 1',
-      'Công thức cộng hưởng nối tiếp/song song và hệ số phẩm chất Q',
-      'Chọn nhanh điện trở hạn dòng LED khi lắp mạch thực hành',
+      'Tần số cắt -3dB cho mạch lọc thông thấp / cao RC',
+      'Tần số cộng hưởng nối tiếp / song song RLC',
+      'Chọn điện trở hạn dòng LED thực hành',
     ],
     snippetTitle: 'Bảng công thức tra nhanh phòng Lab',
     snippet: `# Cầu phân áp
@@ -359,5 +464,46 @@ f_0 = 1 / (2 * pi * sqrt(L * C))
 # Điện trở hạn dòng LED
 R_led = (V_source - V_f) / I_f`,
     externalUrl: null,
+    downloadUrl: null,
+  },
+  {
+    id: 'link-falstad-circuit',
+    slug: 'link-falstad-circuit',
+    kind: 'link',
+    title: 'Falstad Circuit Simulator',
+    format: 'LINK',
+    tag: 'Công cụ điện tử',
+    summary: 'Mô phỏng trực quan dòng điện, mạch RC/RLC, Op-Amp và cổng logic ngay trên trình duyệt.',
+    updatedAt: '12/2026',
+    fileSize: 'Web Tool',
+    highlights: [
+      'Chạy trực tiếp trên trình duyệt không cần cài đặt',
+      'Quan sát dạng sóng dao động ký theo thời gian thực',
+      'Rất tiện để kiểm chứng bài tập Điện tử cơ bản',
+    ],
+    snippetTitle: null,
+    snippet: null,
+    externalUrl: 'https://www.falstad.com/circuit/',
+    downloadUrl: null,
+  },
+  {
+    id: 'link-hdlbits',
+    slug: 'link-hdlbits',
+    kind: 'link',
+    title: 'HDLBits — Luyện Verilog trực tuyến',
+    format: 'LINK',
+    tag: 'Vi mạch số',
+    summary: 'Kho bài tập thực hành Verilog từ cơ bản đến FSM có chấm testbench tự động.',
+    updatedAt: '12/2026',
+    fileSize: 'Web Tool',
+    highlights: [
+      'Hơn 150 bài tập chia từ cổng logic tới máy trạng thái',
+      'Chấm bài bằng trình mô phỏng và hiển thị waveform sai lệch',
+      'Miễn phí hoàn toàn cho sinh viên ngành Vi mạch',
+    ],
+    snippetTitle: null,
+    snippet: null,
+    externalUrl: 'https://hdlbits.01xz.net/',
+    downloadUrl: null,
   },
 ];

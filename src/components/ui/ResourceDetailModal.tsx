@@ -2,8 +2,22 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
-import { X, Copy, Check, ExternalLink, Send, Sparkles, BookOpen } from 'lucide-react';
-import { buildTelegramOrderUrl, type FreeResource } from '@/data/catalog';
+import {
+  X,
+  Copy,
+  Check,
+  ExternalLink,
+  Download,
+  Send,
+  Sparkles,
+  BookOpen,
+  Link2,
+} from 'lucide-react';
+import {
+  RESOURCE_FORMAT_META,
+  buildTelegramOrderUrl,
+  type FreeResource,
+} from '@/data/catalog';
 import { useSound } from '@/components/providers/SoundProvider';
 import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
 import { useFinePointer } from '@/hooks/useFinePointer';
@@ -45,7 +59,7 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
   };
 
   const handleCopySnippet = async () => {
-    if (!resource) return;
+    if (!resource?.snippet) return;
     try {
       await navigator.clipboard.writeText(resource.snippet);
       setCopied(true);
@@ -55,6 +69,21 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
       play('error');
     }
   };
+
+  const handleDownloadSnippetFile = () => {
+    if (!resource?.snippet) return;
+    const ext = resource.format === 'SKILL' ? 'md' : 'txt';
+    const blob = new Blob([resource.snippet], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${resource.slug}.${ext}`;
+    a.click();
+    URL.revokeObjectURL(url);
+    play('success');
+  };
+
+  const formatMeta = resource ? RESOURCE_FORMAT_META[resource.format] : null;
 
   return (
     <AnimatePresence>
@@ -74,7 +103,7 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
               play('close');
               onClose();
             }}
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
           />
 
           <motion.div
@@ -98,23 +127,28 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
               className="flex cursor-grab touch-none justify-center py-3 active:cursor-grabbing md:hidden"
               aria-hidden="true"
             >
-              <span className="h-1 w-10 rounded-full bg-white/25" />
+              <span className="h-1 w-10 rounded-full bg-white/30" />
             </div>
 
-            <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] px-6 pb-4 pt-5">
-              <div className="space-y-1.5">
+            <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 pb-4 pt-5">
+              <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-skyaccent-soft/25 bg-skyaccent/10 px-2.5 py-0.5 text-[11px] font-medium text-skyaccent-soft">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3 py-0.5 text-xs font-semibold text-skyaccent-soft">
                     {resource.kind === 'skill' ? (
-                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : resource.kind === 'link' ? (
+                      <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : (
-                      <BookOpen className="h-3 w-3" aria-hidden="true" />
+                      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
-                    Miễn phí · {resource.format}
+                    {formatMeta?.shortLabel ?? resource.format} · Miễn phí
                   </span>
-                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] text-ink-secondary">
+                  <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-ink-secondary">
                     {resource.tag}
                   </span>
+                  {resource.fileSize && (
+                    <span className="font-mono text-xs text-ink-muted">{resource.fileSize}</span>
+                  )}
                 </div>
                 <h3
                   id="resource-modal-title"
@@ -131,7 +165,7 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
                   play('close');
                   onClose();
                 }}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-ink-secondary transition-colors hover:border-white/20 hover:text-ink-primary"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-ink-secondary transition-colors hover:border-white/25 hover:text-ink-primary"
                 aria-label="Đóng cửa sổ tài nguyên"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -139,78 +173,109 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
             </div>
 
             <div className="space-y-5 px-6 pt-5">
-              <ul className="space-y-2">
-                {resource.highlights.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-secondary"
-                  >
-                    <span
-                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-skyaccent/80"
-                      aria-hidden="true"
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              {resource.highlights.length > 0 && (
+                <ul className="space-y-2">
+                  {resource.highlights.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-secondary"
+                    >
+                      <span
+                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-skyaccent"
+                        aria-hidden="true"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-              <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0c0d10]">
-                <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-2.5">
-                  <span className="truncate text-xs font-medium text-ink-secondary">
-                    {resource.snippetTitle}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopySnippet}
-                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/35 hover:bg-white/[0.08]"
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                        <span>Đã chép</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
-                        <span>Sao chép</span>
-                      </>
-                    )}
-                  </button>
+              {resource.snippet && (
+                <div className="overflow-hidden rounded-2xl border border-white/12 bg-[#0c0d10]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
+                    <span className="truncate text-xs font-medium text-ink-secondary">
+                      {resource.snippetTitle || 'Nội dung nhanh'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleDownloadSnippetFile}
+                        className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Tải .{resource.format === 'SKILL' ? 'md' : 'txt'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCopySnippet}
+                        className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:bg-white/[0.1]"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                            <span>Đã chép</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
+                            <span>Sao chép</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-ink-primary/95">
+                    <code>{resource.snippet}</code>
+                  </pre>
                 </div>
-                <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-ink-primary/90">
-                  <code>{resource.snippet}</code>
-                </pre>
-              </div>
+              )}
 
               <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center sm:justify-between">
-                {resource.externalUrl ? (
-                  <a
-                    href={resource.externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => play('click')}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-skyaccent px-5 text-xs font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft"
-                  >
-                    <span>Mở kho mã nguồn</span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                ) : (
-                  <span className="text-xs text-ink-muted">
-                    Cập nhật {resource.updatedAt} · Dùng tự do cho học tập &amp; dự án cá nhân
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {resource.downloadUrl && (
+                    <a
+                      href={resource.downloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => play('click')}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-skyaccent px-5 text-xs font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Tải tệp ({formatMeta?.ext ?? resource.format})</span>
+                    </a>
+                  )}
+
+                  {resource.externalUrl && (
+                    <a
+                      href={resource.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => play('click')}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-skyaccent px-5 text-xs font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft"
+                    >
+                      <span>Mở liên kết</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+
+                  {!resource.downloadUrl && !resource.externalUrl && (
+                    <span className="text-xs text-ink-secondary">
+                      Cập nhật {resource.updatedAt} · Miễn phí
+                    </span>
+                  )}
+                </div>
 
                 <a
                   href={buildTelegramOrderUrl(
-                    `Chào Tín, mình muốn xin thêm tài liệu/file đầy đủ về "${resource.title}".`
+                    `Chào Tín, mình muốn xin thêm file đầy đủ về "${resource.title}".`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => play('click')}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/30 hover:bg-white/[0.08]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:bg-white/[0.09]"
                 >
                   <Send className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
-                  <span>Xin thêm qua @zzzbyu</span>
+                  <span>Xin file qua @zzzbyu</span>
                 </a>
               </div>
             </div>

@@ -44,7 +44,7 @@ export const OWNER_PROFILE = {
   shortName: 'Tín',
   roleHeadline: 'Vi mạch · Điện tử · Web',
   summary:
-    'Sinh viên Công nghệ Vi mạch Bán dẫn & Điện tử. Mình thích mày mò phần cứng và tự tay làm những trang web gọn, nhanh để dùng mỗi ngày.',
+    'Sinh viên Công nghệ Vi mạch Bán dẫn & Điện tử. Làm web cá nhân, nội dung ngắn và chia sẻ công cụ học tập.',
   location: 'Việt Nam',
   major: 'Công nghệ Vi mạch Bán dẫn & Điện tử',
   links: {
@@ -104,10 +104,10 @@ export const ECOSYSTEM_PROJECTS: readonly EcosystemProject[] = [
   {
     id: 'tiktok-hub',
     slug: 'tiktok-channel',
-    title: 'TikTok',
-    tagline: '@777666zzzst',
+    title: 'TikTok · Nolovenolife',
+    tagline: '@777666zzzst · Short Stories by ZZZ',
     description:
-      'Chia sẻ vài video ngắn về dự án đang làm và chuyện học kỹ thuật.',
+      'Kênh video ngắn kể chuyện dân gian, hồ sơ bí ẩn và cập nhật dự án.',
     category: 'Creator Channel',
     status: 'active',
     badgeLabel: 'Active',
@@ -120,7 +120,7 @@ export const ECOSYSTEM_PROJECTS: readonly EcosystemProject[] = [
       '/previews/tiktok-2.jpg',
       '/previews/tiktok-3.jpg',
     ],
-    techStack: ['Video 9:16', 'Dự án cá nhân'],
+    techStack: ['Video 9:16', 'Short Stories'],
     highlights: [
       'Cập nhật tiến độ các web app nhỏ đang thử nghiệm',
       'Ghi lại quá trình học vi mạch và điện tử',

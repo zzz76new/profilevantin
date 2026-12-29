@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView } from 'framer-motion';
 import {
@@ -11,6 +13,8 @@ import {
   Sparkles,
   Tv,
   ChevronRight,
+  ShoppingBag,
+  BookOpen,
 } from 'lucide-react';
 import type { EcosystemProject } from '@/data/ecosystem';
 import type { ServiceStatusPayload } from '@/lib/status-service';
@@ -26,7 +30,7 @@ type FilterTab = 'all' | 'live' | 'coming_soon';
 
 const FILTER_TABS: { id: FilterTab; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
-  { id: 'live', label: 'Đang hoạt động' },
+  { id: 'live', label: 'Đang chạy' },
   { id: 'coming_soon', label: 'Sắp ra mắt' },
 ];
 
@@ -52,9 +56,17 @@ const ZZZ_SLIDES = [
 ];
 
 const TIKTOK_FRAMES = [
-  { label: 'Demo dự án' },
-  { label: 'Vi mạch & Code' },
-  { label: 'Hậu trường' },
+  { label: 'Tờ 500k gấp ba' },
+  { label: 'Hình nhân thứ bảy' },
+  { label: 'Hồ sơ dân gian' },
+];
+
+const PREVIEW_APP_LOGOS = [
+  { name: 'ChatGPT', src: '/logos/openai.svg' },
+  { name: 'Claude', src: '/logos/claude.svg' },
+  { name: 'Canva', src: '/logos/canva.svg' },
+  { name: 'CapCut', src: '/logos/capcut.svg' },
+  { name: 'YouTube', src: '/logos/youtube.svg' },
 ];
 
 function ZzzStreamFallbackSlide({ index }: { index: number }) {
@@ -64,8 +76,8 @@ function ZzzStreamFallbackSlide({ index }: { index: number }) {
   return (
     <div className="relative flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#14171d] via-[#0e1014] to-[#0a0b0e] p-5">
       <div className="flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-skyaccent-soft">
-          <Icon className="h-3 w-3" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-xs font-medium text-skyaccent-soft">
+          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
           {slide.accent}
         </span>
       </div>
@@ -77,13 +89,13 @@ function ZzzStreamFallbackSlide({ index }: { index: number }) {
             className={cn(
               'relative h-16 overflow-hidden rounded-lg border transition-colors sm:h-20',
               col === index
-                ? 'border-skyaccent-soft/30 bg-white/[0.06]'
-                : 'border-white/[0.06] bg-white/[0.025]'
+                ? 'border-skyaccent-soft/35 bg-white/[0.08]'
+                : 'border-white/10 bg-white/[0.03]'
             )}
           >
             <div className="absolute inset-x-2 bottom-2 space-y-1">
-              <div className="h-1.5 w-3/4 rounded-full bg-white/20" />
-              <div className="h-1 w-1/2 rounded-full bg-white/10" />
+              <div className="h-1.5 w-3/4 rounded-full bg-white/25" />
+              <div className="h-1 w-1/2 rounded-full bg-white/15" />
             </div>
           </div>
         ))}
@@ -119,6 +131,7 @@ function ZzzStreamCard({
   const preview = useRef<HTMLDivElement>(null);
   const inView = useInView(preview, { amount: 0.2 });
   const [tabActive, setTabActive] = useState(true);
+
   useEffect(() => {
     const sync = () => setTabActive(!document.hidden);
     sync();
@@ -150,12 +163,12 @@ function ZzzStreamCard({
   const isOnline = serviceStatus?.status === 'online';
 
   return (
-    <LiquidCard className="h-full p-5 sm:p-6">
+    <LiquidCard className="h-full border-skyaccent-soft/20 p-5 sm:p-6">
       <div className="flex h-full flex-col gap-5">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-skyaccent-soft/25 bg-skyaccent/10 px-2.5 py-0.5 text-[11px] font-medium text-skyaccent-soft">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3 py-0.5 text-xs font-medium text-skyaccent-soft">
                 <span
                   className={cn(
                     'h-1.5 w-1.5 rounded-full',
@@ -165,9 +178,12 @@ function ZzzStreamCard({
                 />
                 {serviceStatus === null ? 'Đang kiểm tra' : isOnline ? 'Live' : 'Ngoại tuyến'}
               </span>
+              <span className="rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 text-xs font-medium text-ink-primary">
+                Sản phẩm thật
+              </span>
               <div className="inline-flex items-center gap-1.5">
                 {serviceStatus?.latencyMs != null && (
-                  <span className="whitespace-nowrap font-mono text-[11px] tabular-nums text-ink-muted">
+                  <span className="whitespace-nowrap font-mono text-xs tabular-nums text-ink-secondary">
                     {serviceStatus.latencyMs}ms{relativeChecked ? ` · ${relativeChecked}` : ''}
                   </span>
                 )}
@@ -179,10 +195,10 @@ function ZzzStreamCard({
                   }}
                   disabled={refreshing}
                   aria-label="Kiểm tra lại trạng thái ZzzStream"
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/10 text-ink-muted transition-colors hover:border-skyaccent-soft/30 hover:text-ink-primary disabled:opacity-50"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 text-ink-secondary transition-colors hover:border-skyaccent-soft/40 hover:text-ink-primary disabled:opacity-50"
                 >
                   <RefreshCw
-                    className={cn('h-3 w-3', refreshing && 'animate-spin')}
+                    className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')}
                     aria-hidden="true"
                   />
                 </button>
@@ -202,7 +218,7 @@ function ZzzStreamCard({
             rel="noopener noreferrer"
             onClick={() => play('click')}
             aria-label="Mở ZzzStream trong tab mới"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-ink-primary transition-colors hover:border-skyaccent-soft/35 hover:bg-skyaccent hover:text-[#09090b]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-ink-primary transition-colors hover:border-skyaccent-soft/45 hover:bg-skyaccent hover:text-[#09090b]"
           >
             <ArrowUpRight
               className="h-4 w-4 transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
@@ -214,11 +230,13 @@ function ZzzStreamCard({
         {/* Auto Crossfade & Hover Switch Showcase */}
         <div
           ref={preview}
-          onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(true); }}
+          onPointerEnter={(e) => {
+            if (e.pointerType === 'mouse') setHovered(true);
+          }}
           onPointerLeave={() => setHovered(false)}
-          className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-surface-1"
+          className="relative overflow-hidden rounded-2xl border border-white/12 bg-surface-1"
         >
-          <div className="relative h-[220px] w-full sm:h-[250px]">
+          <div className="relative h-[220px] w-full sm:h-[260px]">
             <AnimatePresence initial={false} mode="sync">
               <motion.div
                 key={activeSlide}
@@ -226,12 +244,12 @@ function ZzzStreamCard({
                 animate={{ opacity: 1 }}
                 exit={reduced ? undefined : { opacity: 0 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute inset-0 ken-burns"
+                className="ken-burns absolute inset-0"
                 style={{ animationPlayState: shouldAutoPlay ? 'running' : 'paused' }}
               >
                 <SmartImage
                   src={mediaList[activeSlide] ?? null}
-                  alt={`Giao diện ZzzStream khung ${activeSlide + 1}`}
+                  alt={`Ảnh chụp thật ZzzStream khung ${activeSlide + 1}`}
                   sizes="(max-width: 1024px) 100vw, 58vw"
                   fallback={<ZzzStreamFallbackSlide index={activeSlide} />}
                 />
@@ -240,7 +258,7 @@ function ZzzStreamCard({
           </div>
 
           {/* Slim progress bar */}
-          <div className="h-[1.5px] w-full bg-white/[0.06]" aria-hidden="true">
+          <div className="h-[2px] w-full bg-white/[0.08]" aria-hidden="true">
             {shouldAutoPlay && (
               <motion.div
                 key={`${activeSlide}-${paused}-${hovered}`}
@@ -248,7 +266,7 @@ function ZzzStreamCard({
                 animate={{ scaleX: 1 }}
                 transition={{ duration: 4.5, ease: 'linear' }}
                 style={{ transformOrigin: '0% 50%' }}
-                className="h-full w-full bg-skyaccent/80"
+                className="h-full w-full bg-skyaccent/85"
               />
             )}
           </div>
@@ -275,13 +293,13 @@ function ZzzStreamCard({
                     }}
                     className={cn(
                       'flex h-8 items-center justify-center rounded-full px-2 transition-all',
-                      selected ? 'bg-white/[0.08]' : 'hover:bg-white/[0.04]'
+                      selected ? 'bg-white/[0.1]' : 'hover:bg-white/[0.06]'
                     )}
                   >
                     <span
                       className={cn(
                         'block h-1.5 rounded-full transition-all duration-300',
-                        selected ? 'w-5 bg-skyaccent' : 'w-1.5 bg-white/25'
+                        selected ? 'w-5 bg-skyaccent' : 'w-2 bg-white/35'
                       )}
                     />
                   </button>
@@ -296,7 +314,7 @@ function ZzzStreamCard({
                 play('switch');
               }}
               aria-label={paused ? 'Tiếp tục tự chuyển ảnh' : 'Tạm dừng tự chuyển ảnh'}
-              className="flex h-8 items-center gap-1.5 rounded-full border border-white/[0.08] px-2.5 text-[11px] text-ink-secondary transition-colors hover:border-white/20 hover:text-ink-primary"
+              className="flex h-8 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-white/25 hover:text-ink-primary"
             >
               {paused ? (
                 <>
@@ -314,11 +332,11 @@ function ZzzStreamCard({
         </div>
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {project.techStack.map((tech) => (
               <span
                 key={tech}
-                className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 font-mono text-[10px] text-ink-muted"
+                className="rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 font-mono text-xs text-ink-secondary"
               >
                 {tech}
               </span>
@@ -330,7 +348,7 @@ function ZzzStreamCard({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => play('click')}
-            className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-skyaccent-soft transition-colors hover:text-ink-primary"
+            className="inline-flex min-h-[42px] items-center gap-1.5 text-sm font-semibold text-skyaccent-soft transition-colors hover:text-ink-primary"
           >
             <span>zzzstream.vercel.app</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -353,7 +371,7 @@ function TikTokFanCard({
   const { play } = useSound();
 
   return (
-    <LiquidCard className="h-full p-5 sm:p-6">
+    <LiquidCard className="h-full border-skyaccent-soft/20 p-5 sm:p-6">
       <div
         className="flex h-full flex-col gap-5"
         onMouseEnter={() => setFanned(true)}
@@ -361,16 +379,19 @@ function TikTokFanCard({
       >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-ink-primary">
-              <span className="h-1.5 w-1.5 rounded-full bg-skyaccent" aria-hidden="true" />
-              Active
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3 py-0.5 text-xs font-medium text-skyaccent-soft">
+                <span className="h-1.5 w-1.5 rounded-full bg-skyaccent" aria-hidden="true" />
+                Active
+              </span>
+              <span className="rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 text-xs font-medium text-ink-primary">
+                Kênh thật
+              </span>
+            </div>
             <h3 className="text-2xl font-semibold tracking-tight text-ink-primary">
               {project.title}
             </h3>
-            <p className="text-sm leading-relaxed text-ink-secondary">
-              {project.tagline}
-            </p>
+            <p className="text-sm font-medium text-ink-secondary">{project.tagline}</p>
           </div>
 
           <a
@@ -379,7 +400,7 @@ function TikTokFanCard({
             rel="noopener noreferrer"
             onClick={() => play('click')}
             aria-label="Mở kênh TikTok @777666zzzst"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-ink-primary transition-colors hover:border-skyaccent-soft/35 hover:bg-white hover:text-[#09090b]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-ink-primary transition-colors hover:border-skyaccent-soft/45 hover:bg-white hover:text-[#09090b]"
           >
             <ArrowUpRight
               className="h-4 w-4 transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
@@ -388,11 +409,11 @@ function TikTokFanCard({
           </a>
         </div>
 
-        {/* Fan-out 9:16 frame stack */}
+        {/* Fan-out 9:16 real TikTok video stack */}
         <motion.div
           whileInView={!reduced ? 'open' : undefined}
           viewport={{ once: true, amount: 0.45 }}
-          className="relative mx-auto flex h-[235px] w-full max-w-[300px] items-center justify-center py-2"
+          className="relative mx-auto flex h-[245px] w-full max-w-[300px] items-center justify-center py-2"
         >
           {[0, 2, 1].map((idx) => {
             const isCenter = idx === 1;
@@ -400,15 +421,15 @@ function TikTokFanCard({
             const frame = TIKTOK_FRAMES[idx] ?? TIKTOK_FRAMES[0]!;
             const transformStyle = isCenter
               ? fanned
-                ? 'translateY(-8px) scale(1.03)'
+                ? 'translateY(-8px) scale(1.04)'
                 : 'translateY(0px) scale(1)'
               : isLeft
                 ? fanned
-                  ? 'translateX(-58px) translateY(8px) rotate(-8deg) scale(0.92)'
-                  : 'translateX(-28px) translateY(10px) rotate(-4deg) scale(0.9)'
+                  ? 'translateX(-60px) translateY(8px) rotate(-8deg) scale(0.92)'
+                  : 'translateX(-30px) translateY(10px) rotate(-4deg) scale(0.9)'
                 : fanned
-                  ? 'translateX(58px) translateY(8px) rotate(8deg) scale(0.92)'
-                  : 'translateX(28px) translateY(10px) rotate(4deg) scale(0.9)';
+                  ? 'translateX(60px) translateY(8px) rotate(8deg) scale(0.92)'
+                  : 'translateX(30px) translateY(10px) rotate(4deg) scale(0.9)';
 
             return (
               <div
@@ -418,13 +439,13 @@ function TikTokFanCard({
                   zIndex: isCenter ? 20 : 10,
                 }}
                 className={cn(
-                  'absolute aspect-[9/16] h-[212px] overflow-hidden rounded-2xl border border-white/[0.12] bg-surface-2 shadow-glass transition-transform duration-500 ease-optical',
-                  isCenter && 'border-skyaccent-soft/25'
+                  'absolute aspect-[9/16] h-[222px] overflow-hidden rounded-2xl border border-white/15 bg-surface-2 shadow-glass transition-transform duration-500 ease-optical',
+                  isCenter && 'border-skyaccent-soft/40'
                 )}
               >
                 <SmartImage
                   src={mediaList[idx] ?? null}
-                  alt={frame.label}
+                  alt={`Video TikTok ${frame.label}`}
                   sizes="150px"
                   fallback={
                     <div className="flex h-full w-full flex-col justify-end bg-gradient-to-b from-[#171920] to-[#0c0d11] p-3">
@@ -440,9 +461,9 @@ function TikTokFanCard({
                 {mediaList[idx] && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-[#09090b]/80 via-[#09090b]/15 to-transparent p-2.5"
+                    className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-[#09090b]/85 via-transparent to-transparent p-2.5"
                   >
-                    <span className="text-[10px] font-medium text-white/90">{frame.label}</span>
+                    <span className="text-[11px] font-medium text-white">{frame.label}</span>
                   </div>
                 )}
               </div>
@@ -451,17 +472,15 @@ function TikTokFanCard({
         </motion.div>
 
         <div className="mt-auto space-y-3">
-          <p className="text-xs leading-relaxed text-ink-secondary">
-            {project.description}
-          </p>
+          <p className="text-sm leading-relaxed text-ink-secondary">{project.description}</p>
           <a
             href={project.href ?? '#'}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => play('click')}
-            className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-ink-primary transition-colors hover:text-skyaccent-soft"
+            className="inline-flex min-h-[42px] items-center gap-1.5 text-sm font-semibold text-ink-primary transition-colors hover:text-skyaccent-soft"
           >
-            <span>Theo dõi trên TikTok</span>
+            <span>Xem kênh @777666zzzst</span>
             <ChevronRight className="h-4 w-4 text-skyaccent" aria-hidden="true" />
           </a>
         </div>
@@ -492,20 +511,20 @@ function ComingSoonBlueprintCard({
     >
       <div className="flex h-full flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary">
+              <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-ink-secondary">
                 {project.badgeLabel}
               </span>
               {project.eta && (
-                <span className="font-mono text-[10px] text-ink-muted">{project.eta}</span>
+                <span className="font-mono text-xs text-ink-muted">{project.eta}</span>
               )}
             </div>
             <h3 className="text-xl font-semibold tracking-tight text-ink-primary">
               {project.title}
             </h3>
           </div>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-ink-muted transition-colors group-hover:border-skyaccent-soft/30 group-hover:text-skyaccent">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-ink-secondary transition-colors group-hover:border-skyaccent-soft/40 group-hover:text-skyaccent">
             <ArrowUpRight
               className="h-4 w-4 transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
               aria-hidden="true"
@@ -514,7 +533,7 @@ function ComingSoonBlueprintCard({
         </div>
 
         {/* Frosted Blueprint Reveal */}
-        <div className="relative h-36 overflow-hidden rounded-xl border border-white/[0.07] bg-surface-1">
+        <div className="relative h-36 overflow-hidden rounded-xl border border-white/12 bg-surface-1">
           <div className="h-full w-full blur-[2px] transition-all duration-500 ease-optical group-hover:scale-[1.04] group-hover:blur-0">
             <SmartImage
               src={mediaSrc}
@@ -523,11 +542,11 @@ function ComingSoonBlueprintCard({
               fallback={<BlueprintGraphic variant={project.blueprintVariant} />}
             />
           </div>
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090b]/80 via-[#09090b]/20 to-transparent" />
-          <div className="pointer-events-none absolute bottom-3 right-3 translate-y-1 opacity-85 transition-all duration-300 ease-optical group-hover:translate-y-0 group-hover:opacity-100">
-            <span className="inline-flex items-center gap-1 rounded-full border border-skyaccent-soft/30 bg-[#09090b]/85 px-3 py-1 text-[11px] font-medium text-skyaccent-soft">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090b]/85 via-[#09090b]/25 to-transparent" />
+          <div className="pointer-events-none absolute bottom-3 right-3 translate-y-1 opacity-90 transition-all duration-300 ease-optical group-hover:translate-y-0 group-hover:opacity-100">
+            <span className="inline-flex items-center gap-1 rounded-full border border-skyaccent-soft/40 bg-[#09090b]/90 px-3 py-1 text-xs font-medium text-skyaccent-soft">
               Xem lộ trình
-              <ChevronRight className="h-3 w-3" aria-hidden="true" />
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
           </div>
         </div>
@@ -545,6 +564,8 @@ interface EcosystemSectionProps {
   refreshingStatus: boolean;
   onRefreshStatus: () => void;
   onSelectProject: (project: EcosystemProject) => void;
+  accountCount: number;
+  resourceCount: number;
 }
 
 export function EcosystemSection({
@@ -554,6 +575,8 @@ export function EcosystemSection({
   refreshingStatus,
   onRefreshStatus,
   onSelectProject,
+  accountCount,
+  resourceCount,
 }: EcosystemSectionProps) {
   const [filter, setFilter] = useState<FilterTab>('all');
   const { play } = useSound();
@@ -569,25 +592,20 @@ export function EcosystemSection({
   return (
     <section
       id="ecosystem"
-      className="cv-section mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8 md:py-24"
+      className="cv-section mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-16 sm:px-8 md:py-20"
     >
-      <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-        <div className="space-y-2.5">
-          <h2
-            className="font-semibold tracking-[-0.025em] text-ink-primary"
-            style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)', lineHeight: 1.15 }}
-          >
-            Hệ sinh thái
-          </h2>
-          <p className="max-w-xl text-sm leading-relaxed text-ink-secondary sm:text-base">
-            Những thứ mình đang vận hành và vài dự án nhỏ đang làm dở.
-          </p>
-        </div>
+      <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+        <h2
+          className="font-semibold tracking-[-0.025em] text-ink-primary"
+          style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.4rem)', lineHeight: 1.15 }}
+        >
+          Sản phẩm đã làm
+        </h2>
 
-        {/* Filter tabs with shared layoutId indicator */}
+        {/* Filter tabs */}
         <div
           role="tablist"
-          aria-label="Lọc dự án trong hệ sinh thái"
+          aria-label="Lọc dự án"
           className="liquid-glass-subtle no-scrollbar inline-flex w-fit max-w-full overflow-x-auto rounded-full p-1"
         >
           {FILTER_TABS.map((tab) => {
@@ -612,7 +630,7 @@ export function EcosystemSection({
                   <motion.span
                     layoutId="ecosystem-filter-pill"
                     transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                    className="absolute inset-0 rounded-full border border-skyaccent-soft/20 bg-white/[0.08]"
+                    className="absolute inset-0 rounded-full border border-skyaccent-soft/30 bg-white/[0.1]"
                     aria-hidden="true"
                   />
                 )}
@@ -623,7 +641,7 @@ export function EcosystemSection({
         </div>
       </div>
 
-      {/* 12-column responsive Bento Grid (zero layout-thrashing during scroll/filter) */}
+      {/* 12-column responsive Bento Grid */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {filtered.map((project) => {
           const spanClass =
@@ -634,13 +652,7 @@ export function EcosystemSection({
                 : 'lg:col-span-6';
 
           return (
-            <motion.div
-              key={`${filter}-${project.id}`}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className={spanClass}
-            >
+            <div key={project.id} className={spanClass}>
               {project.previewType === 'showcase' ? (
                 <ZzzStreamCard
                   project={project}
@@ -661,9 +673,100 @@ export function EcosystemSection({
                   onSelect={onSelectProject}
                 />
               )}
-            </motion.div>
+            </div>
           );
         })}
+      </div>
+
+      {/* Direct portals to dedicated pages */}
+      <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
+        <Link
+          href="/tai-khoan"
+          onClick={() => play('navigate')}
+          className="liquid-glass specular-rim group flex flex-col justify-between gap-5 rounded-[22px] p-6 transition-colors hover:border-skyaccent-soft/35"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3 py-0.5 text-xs font-medium text-skyaccent-soft">
+                <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+                {accountCount} dịch vụ
+              </span>
+              <h3 className="text-xl font-semibold tracking-tight text-ink-primary">
+                Các loại tài khoản
+              </h3>
+              <p className="text-sm leading-relaxed text-ink-secondary">
+                AI, thiết kế, học tập và giải trí. Hỏi giá trực tiếp qua Telegram @zzzbyu.
+              </p>
+            </div>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-ink-primary transition-colors group-hover:border-skyaccent-soft/45 group-hover:bg-skyaccent group-hover:text-[#09090b]">
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
+            <div className="flex items-center gap-2">
+              {PREVIEW_APP_LOGOS.map((app) => (
+                <span
+                  key={app.name}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/[0.06] p-1.5"
+                >
+                  <Image
+                    src={app.src}
+                    alt={app.name}
+                    width={18}
+                    height={18}
+                    className="h-4 w-4 object-contain"
+                  />
+                </span>
+              ))}
+            </div>
+            <span className="inline-flex items-center gap-1 text-sm font-semibold text-skyaccent-soft">
+              Mở danh sách
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+        </Link>
+
+        <Link
+          href="/tai-nguyen"
+          onClick={() => play('navigate')}
+          className="liquid-glass specular-rim group flex flex-col justify-between gap-5 rounded-[22px] p-6 transition-colors hover:border-skyaccent-soft/35"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3 py-0.5 text-xs font-medium text-skyaccent-soft">
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                Miễn phí · {resourceCount} mục
+              </span>
+              <h3 className="text-xl font-semibold tracking-tight text-ink-primary">
+                Skill AI &amp; Tài liệu học thuật
+              </h3>
+              <p className="text-sm leading-relaxed text-ink-secondary">
+                Link hay, Skill AI, tài liệu PDF, Word, PPT, TXT và bộ cài APK, EXE.
+              </p>
+            </div>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-ink-primary transition-colors group-hover:border-skyaccent-soft/45 group-hover:bg-skyaccent group-hover:text-[#09090b]">
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
+            <div className="flex flex-wrap gap-1.5">
+              {['LINK', 'SKILL', 'PDF', 'DOCX', 'PPTX', 'APK', 'EXE'].map((fmt) => (
+                <span
+                  key={fmt}
+                  className="rounded-md border border-white/15 bg-white/[0.05] px-2 py-0.5 font-mono text-xs text-ink-secondary"
+                >
+                  {fmt}
+                </span>
+              ))}
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-skyaccent-soft">
+              Xem kho
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+        </Link>
       </div>
     </section>
   );

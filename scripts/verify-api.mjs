@@ -16,9 +16,13 @@ function check(name, condition, detail = '') {
 }
 
 async function run() {
-  // 1. Security Headers + X-Request-Id
+  // 1. Security Headers + X-Request-Id + Multi-page routes
   const homeRes = await fetch(`${BASE}/`, { method: 'HEAD' });
   check('HEAD / returns 200', homeRes.status === 200, `status=${homeRes.status}`);
+  for (const route of ['/tai-khoan', '/tai-nguyen', '/admin']) {
+    const r = await fetch(`${BASE}${route}`, { method: 'HEAD' });
+    check(`HEAD ${route} returns 200`, r.status === 200, `status=${r.status}`);
+  }
   check('No X-Powered-By header', !homeRes.headers.get('x-powered-by'));
   check('Has CSP header', Boolean(homeRes.headers.get('content-security-policy')));
   check('Has HSTS header', Boolean(homeRes.headers.get('strict-transport-security')));
@@ -85,11 +89,18 @@ async function run() {
   const storeEtag = storeRes.headers.get('etag');
   const storeJson = await storeRes.json();
   check(
-    'GET /api/store 200 + telegram @zzzbyu',
+    'GET /api/store 200 + logos + no public priceNote',
     storeRes.status === 200 &&
       storeJson.data?.contact?.handle === '@zzzbyu' &&
       Array.isArray(storeJson.data?.items) &&
-      storeJson.data.items.length >= 5
+      storeJson.data.items.length >= 12 &&
+      storeJson.data.items.every((item) => Boolean(item.logo) && !('priceNote' in item))
+  );
+  const storeDesign = await fetch(`${BASE}/api/store?category=design`);
+  const storeDesignJson = await storeDesign.json();
+  check(
+    'GET /api/store?category=design 200',
+    storeDesign.status === 200 && storeDesignJson.data?.total >= 2
   );
   if (storeEtag) {
     const store304 = await fetch(`${BASE}/api/store`, { headers: { 'If-None-Match': storeEtag } });
@@ -103,8 +114,22 @@ async function run() {
   const resJson = await resList.json();
   check(
     'GET /api/resources?kind=skill 200',
-    resList.status === 200 && Array.isArray(resJson.data?.items) && resJson.data.items.length >= 4
+    resList.status === 200 && Array.isArray(resJson.data?.items) && resJson.data.items.length >= 2
   );
+  const resFormat = await fetch(`${BASE}/api/resources?format=PDF`);
+  const resFormatJson = await resFormat.json();
+  check(
+    'GET /api/resources?format=PDF 200',
+    resFormat.status === 200 && resFormatJson.data?.format === 'PDF'
+  );
+  const resLink = await fetch(`${BASE}/api/resources?kind=link`);
+  const resLinkJson = await resLink.json();
+  check(
+    'GET /api/resources?kind=link 200',
+    resLink.status === 200 && resLinkJson.data?.total >= 1
+  );
+  const resBadFmt = await fetch(`${BASE}/api/resources?format=BAT`);
+  check('GET /api/resources invalid format -> 400', resBadFmt.status === 400);
   if (resEtag) {
     const res304 = await fetch(`${BASE}/api/resources?kind=skill`, {
       headers: { 'If-None-Match': resEtag },

@@ -18,8 +18,8 @@ const config: Config = {
         },
         ink: {
           primary: '#FAFAFA',
-          secondary: '#A1A1AA',
-          muted: '#71717A',
+          secondary: '#C4C4CC',
+          muted: '#9CA3AF',
         },
         skyaccent: {
           DEFAULT: '#7DD3FC',

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RESOURCE_FORMATS } from '@/data/catalog';
 
 /**
  * Loại bỏ ký tự điều khiển ASCII nguy hiểm để chặn CRLF / header injection.
@@ -45,11 +46,12 @@ export const ecosystemQuerySchema = z.object({
 });
 
 export const storeQuerySchema = z.object({
-  category: z.enum(['all', 'ai', 'study', 'media', 'custom']).default('all'),
+  category: z.enum(['all', 'ai', 'design', 'study', 'media', 'custom']).default('all'),
 });
 
 export const resourcesQuerySchema = z.object({
-  kind: z.enum(['all', 'skill', 'academic']).default('all'),
+  kind: z.enum(['all', 'skill', 'academic', 'link']).default('all'),
+  format: z.enum(['all', ...RESOURCE_FORMATS]).default('all'),
   q: z
     .string()
     .optional()
