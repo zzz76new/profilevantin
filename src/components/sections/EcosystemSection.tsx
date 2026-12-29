@@ -32,29 +32,29 @@ const FILTER_TABS: { id: FilterTab; label: string }[] = [
 
 const ZZZ_SLIDES = [
   {
-    title: 'Trang chủ & Khám phá',
-    caption: 'Bố cục rạp phim tối giản, lọc thể loại nhanh.',
+    title: 'Trang chủ',
+    caption: 'Khám phá và lọc phim nhanh.',
     icon: Film,
-    accent: 'Đề xuất hôm nay',
+    accent: 'Trang chủ',
   },
   {
-    title: 'Trình phát đa thiết bị',
-    caption: 'Tối ưu cảm ứng điện thoại và phím tắt laptop.',
+    title: 'Trình phát',
+    caption: 'Xem mượt trên điện thoại lẫn laptop.',
     icon: Tv,
-    accent: 'Adaptive HLS',
+    accent: 'Xem phim',
   },
   {
-    title: 'Theo dõi xem tiếp',
-    caption: 'Lưu tiến độ mượt mà, tải tức thì qua Edge.',
+    title: 'Danh sách',
+    caption: 'Gợi ý và xem tiếp gọn gàng.',
     icon: Sparkles,
-    accent: 'Edge Cached',
+    accent: 'Thư viện',
   },
 ];
 
 const TIKTOK_FRAMES = [
-  { label: 'Demo Sản Phẩm', code: '01 · BUILD' },
-  { label: 'Vi Mạch & Code', code: '02 · NOTES' },
-  { label: 'Hậu Trường Web', code: '03 · LAB' },
+  { label: 'Demo dự án' },
+  { label: 'Vi mạch & Code' },
+  { label: 'Hậu trường' },
 ];
 
 function ZzzStreamFallbackSlide({ index }: { index: number }) {
@@ -68,10 +68,8 @@ function ZzzStreamFallbackSlide({ index }: { index: number }) {
           <Icon className="h-3 w-3" aria-hidden="true" />
           {slide.accent}
         </span>
-        <span className="font-mono text-[10px] text-ink-muted">16:9 · PREVIEW 0{index + 1}</span>
       </div>
 
-      {/* Minimalist cinema shelf wireframe */}
       <div className="my-3 grid grid-cols-3 gap-2.5">
         {[0, 1, 2].map((col) => (
           <div
@@ -393,7 +391,7 @@ function TikTokFanCard({
 
             return (
               <div
-                key={frame.code}
+                key={frame.label}
                 style={{
                   transform: reduced ? undefined : transformStyle,
                   zIndex: isCenter ? 20 : 10,
@@ -405,15 +403,12 @@ function TikTokFanCard({
               >
                 <SmartImage
                   src={mediaList[idx] ?? null}
-                  alt={`Khung dọc TikTok ${frame.label}`}
+                  alt={frame.label}
                   sizes="150px"
                   fallback={
-                    <div className="flex h-full w-full flex-col justify-between bg-gradient-to-b from-[#171920] to-[#0c0d11] p-3">
-                      <span className="font-mono text-[9px] tracking-[0.12em] text-ink-muted">
-                        {frame.code}
-                      </span>
+                    <div className="flex h-full w-full flex-col justify-end bg-gradient-to-b from-[#171920] to-[#0c0d11] p-3">
                       <div className="space-y-1.5">
-                        <div className="h-1 w-8 rounded-full bg-skyaccent/60" />
+                        <div className="h-1 w-7 rounded-full bg-skyaccent/60" />
                         <p className="text-xs font-medium leading-tight text-ink-primary">
                           {frame.label}
                         </p>
@@ -421,6 +416,14 @@ function TikTokFanCard({
                     </div>
                   }
                 />
+                {mediaList[idx] && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-[#09090b]/80 via-[#09090b]/15 to-transparent p-2.5"
+                  >
+                    <span className="text-[10px] font-medium text-white/90">{frame.label}</span>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -490,18 +493,18 @@ function ComingSoonBlueprintCard({
         </div>
 
         {/* Frosted Blueprint Reveal */}
-        <div className="relative h-32 overflow-hidden rounded-xl border border-white/[0.07] bg-surface-1">
-          <div className="h-full w-full blur-[4px] transition-all duration-500 ease-optical group-hover:scale-[1.03] group-hover:blur-[1px]">
+        <div className="relative h-36 overflow-hidden rounded-xl border border-white/[0.07] bg-surface-1">
+          <div className="h-full w-full blur-[2px] transition-all duration-500 ease-optical group-hover:scale-[1.04] group-hover:blur-0">
             <SmartImage
               src={mediaSrc}
-              alt={`Phác thảo dự án ${project.title}`}
+              alt={project.title}
               sizes="(max-width: 1024px) 100vw, 48vw"
               fallback={<BlueprintGraphic variant={project.blueprintVariant} />}
             />
           </div>
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090b]/70 via-transparent to-transparent" />
-          <div className="pointer-events-none absolute bottom-3 right-3 translate-y-1.5 opacity-80 transition-all duration-300 ease-optical group-hover:translate-y-0 group-hover:opacity-100">
-            <span className="inline-flex items-center gap-1 rounded-full border border-skyaccent-soft/30 bg-[#09090b]/80 px-3 py-1 text-[11px] font-medium text-skyaccent-soft">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090b]/80 via-[#09090b]/20 to-transparent" />
+          <div className="pointer-events-none absolute bottom-3 right-3 translate-y-1 opacity-85 transition-all duration-300 ease-optical group-hover:translate-y-0 group-hover:opacity-100">
+            <span className="inline-flex items-center gap-1 rounded-full border border-skyaccent-soft/30 bg-[#09090b]/85 px-3 py-1 text-[11px] font-medium text-skyaccent-soft">
               Xem lộ trình
               <ChevronRight className="h-3 w-3" aria-hidden="true" />
             </span>
@@ -509,17 +512,6 @@ function ComingSoonBlueprintCard({
         </div>
 
         <p className="text-sm leading-relaxed text-ink-secondary">{project.tagline}</p>
-
-        <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
-          {project.techStack.slice(0, 3).map((tech) => (
-            <span
-              key={tech}
-              className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-0.5 font-mono text-[10px] text-ink-muted"
-            >
-              {tech}
-            </span>
-          ))}
-        </div>
       </div>
     </LiquidCard>
   );
@@ -564,11 +556,10 @@ export function EcosystemSection({
             className="font-semibold tracking-[-0.025em] text-ink-primary"
             style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)', lineHeight: 1.15 }}
           >
-            Hệ sinh thái sản phẩm
+            Hệ sinh thái
           </h2>
           <p className="max-w-xl text-sm leading-relaxed text-ink-secondary sm:text-base">
-            Tập hợp các nền tảng đang vận hành và những công cụ cá nhân đang được phát triển.
-            Kiến trúc tách dữ liệu để mở rộng nhanh bất cứ lúc nào.
+            Những thứ mình đang vận hành và vài dự án nhỏ đang làm dở.
           </p>
         </div>
 

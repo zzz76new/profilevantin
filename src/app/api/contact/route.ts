@@ -1,11 +1,19 @@
 import type { NextRequest } from 'next/server';
-import { apiError, apiOk, handleApiError, methodNotAllowed } from '@/lib/api-response';
+import {
+  apiError,
+  apiOk,
+  getRequestId,
+  handleApiError,
+  methodNotAllowed,
+} from '@/lib/api-response';
 import { sendContactNotification } from '@/lib/notifier';
 import { checkRateLimit } from '@/lib/rate-limit';
 import {
   MAX_CONTACT_PAYLOAD_BYTES,
   MIN_FORM_FILL_TIME_MS,
+  computeContactFingerprint,
   getClientIp,
+  isDuplicateContact,
   isJsonContentType,
   isSameOriginRequest,
   readBoundedJson,
@@ -15,23 +23,23 @@ import { contactPayloadSchema } from '@/lib/validators';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  const requestId = getRequestId(req);
   try {
     // 1. Kiểm tra Content-Type bắt buộc là application/json
     if (!isJsonContentType(req)) {
       return apiError(
         415,
         'UNSUPPORTED_MEDIA_TYPE',
-        'Yêu cầu bắt buộc sử dụng Content-Type: application/json.'
+        'Yêu cầu bắt buộc sử dụng Content-Type: application/json.',
+        { requestId }
       );
     }
 
     // 2. Chống CSRF cơ bản (Origin / Referer / Sec-Fetch-Site)
     if (!isSameOriginRequest(req)) {
-      return apiError(
-        403,
-        'FORBIDDEN_ORIGIN',
-        'Nguồn gửi yêu cầu không hợp lệ.'
-      );
+      return apiError(403, 'FORBIDDEN_ORIGIN', 'Nguồn gửi yêu cầu không hợp lệ.', {
+        requestId,
+      });
     }
 
     // 3. Đọc body có giới hạn <= 8KB (chống Payload / Chunked DoS)
@@ -45,6 +53,7 @@ export async function POST(req: NextRequest) {
     });
 
     const rateHeaders: Record<string, string> = {
+      'X-Request-Id': requestId,
       'X-RateLimit-Limit': String(rate.limit),
       'X-RateLimit-Remaining': String(rate.remaining),
       'X-RateLimit-Reset': String(Math.ceil(rate.resetAt / 1000)),
@@ -56,6 +65,7 @@ export async function POST(req: NextRequest) {
         'RATE_LIMITED',
         `Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ${rate.retryAfterSeconds} giây.`,
         {
+          requestId,
           headers: {
             ...rateHeaders,
             'Retry-After': String(rate.retryAfterSeconds),
@@ -64,7 +74,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 5. Parse & sanitize bằng Zod
+    // 5. Parse, chuẩn hóa Unicode NFC, sanitize & lọc URL spam bằng Zod
     const parsed = contactPayloadSchema.safeParse(rawBody);
     if (!parsed.success) {
       return apiError(
@@ -72,6 +82,7 @@ export async function POST(req: NextRequest) {
         'VALIDATION_ERROR',
         'Thông tin liên hệ chưa hợp lệ. Vui lòng kiểm tra lại các trường bên dưới.',
         {
+          requestId,
           headers: rateHeaders,
           fieldErrors: parsed.error.flatten().fieldErrors,
         }
@@ -99,7 +110,18 @@ export async function POST(req: NextRequest) {
         400,
         'SUBMITTED_TOO_FAST',
         'Thao tác gửi diễn ra quá nhanh. Vui lòng đợi vài giây rồi thử lại.',
-        { headers: rateHeaders }
+        { requestId, headers: rateHeaders }
+      );
+    }
+
+    // 6c. Chống gửi trùng lặp (SHA-256 fingerprint trong 15 phút)
+    const fingerprint = computeContactFingerprint(ip, email, message);
+    if (isDuplicateContact(fingerprint)) {
+      return apiError(
+        409,
+        'DUPLICATE_SUBMISSION',
+        'Tin nhắn giống hệt vừa được gửi gần đây. Vui lòng không gửi lại liên tiếp.',
+        { requestId, headers: rateHeaders }
       );
     }
 
@@ -121,7 +143,7 @@ export async function POST(req: NextRequest) {
       { headers: rateHeaders }
     );
   } catch (error) {
-    return handleApiError(error, 'contact');
+    return handleApiError(error, 'contact', requestId);
   }
 }
 

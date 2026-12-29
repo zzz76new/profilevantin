@@ -1,0 +1,187 @@
+// Automated Backend & Security verification script for profilevantin
+// Usage: BASE_URL=http://localhost:3000 npm run test:api
+
+const BASE = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const passed = [];
+const failed = [];
+
+function check(name, condition, detail = '') {
+  if (condition) {
+    passed.push(name);
+    console.log(`PASS  ${name}${detail ? ` (${detail})` : ''}`);
+  } else {
+    failed.push(`${name}: ${detail}`);
+    console.error(`FAIL  ${name}${detail ? ` (${detail})` : ''}`);
+  }
+}
+
+async function run() {
+  // 1. Security Headers + X-Request-Id
+  const homeRes = await fetch(`${BASE}/`, { method: 'HEAD' });
+  check('HEAD / returns 200', homeRes.status === 200, `status=${homeRes.status}`);
+  check('No X-Powered-By header', !homeRes.headers.get('x-powered-by'));
+  check('Has CSP header', Boolean(homeRes.headers.get('content-security-policy')));
+  check('Has HSTS header', Boolean(homeRes.headers.get('strict-transport-security')));
+  check('Has X-Content-Type-Options', homeRes.headers.get('x-content-type-options') === 'nosniff');
+  check('Has X-Frame-Options DENY', homeRes.headers.get('x-frame-options') === 'DENY');
+  check('Has X-Request-Id', Boolean(homeRes.headers.get('x-request-id')));
+
+  // 2. /api/health
+  const healthRes = await fetch(`${BASE}/api/health`);
+  const healthJson = await healthRes.json();
+  check('GET /api/health 200', healthRes.status === 200 && healthJson.ok === true);
+  check('/api/health has X-Request-Id', Boolean(healthRes.headers.get('x-request-id')));
+
+  // 3. /api/ecosystem + search ?q= + ETag/304 + summary
+  const ecoRes = await fetch(`${BASE}/api/ecosystem?status=all`);
+  const ecoEtag = ecoRes.headers.get('etag');
+  const ecoJson = await ecoRes.json();
+  check('GET /api/ecosystem 200 + summary', ecoRes.status === 200 && ecoJson.data?.summary?.total === 6, `total=${ecoJson.data?.total}`);
+  check('GET /api/ecosystem returns ETag', Boolean(ecoEtag), ecoEtag || 'missing');
+
+  if (ecoEtag) {
+    const eco304 = await fetch(`${BASE}/api/ecosystem?status=all`, {
+      headers: { 'If-None-Match': ecoEtag },
+    });
+    check('GET /api/ecosystem If-None-Match -> 304', eco304.status === 304, `status=${eco304.status}`);
+  }
+
+  const ecoSearch = await fetch(`${BASE}/api/ecosystem?q=zzzstream`);
+  const ecoSearchJson = await ecoSearch.json();
+  check('GET /api/ecosystem?q=zzzstream matches 1', ecoSearch.status === 200 && ecoSearchJson.data?.total === 1);
+
+  const ecoBad = await fetch(`${BASE}/api/ecosystem?status=invalid`);
+  check('GET /api/ecosystem invalid status -> 400', ecoBad.status === 400);
+
+  // 4. /api/ecosystem/[slug]
+  const slugOk = await fetch(`${BASE}/api/ecosystem/zzzstream`);
+  const slugOkJson = await slugOk.json();
+  check('GET /api/ecosystem/zzzstream -> 200', slugOk.status === 200 && slugOkJson.data?.slug === 'zzzstream');
+
+  const slug404 = await fetch(`${BASE}/api/ecosystem/khong-ton-tai`);
+  check('GET /api/ecosystem/khong-ton-tai -> 404', slug404.status === 404);
+
+  const slugBad = await fetch(`${BASE}/api/ecosystem/bad_slug!`);
+  check('GET /api/ecosystem/bad_slug! -> 400', slugBad.status === 400);
+
+  // 5. /api/status + history + ETag/304 + ?refresh=1
+  const stRes = await fetch(`${BASE}/api/status`);
+  const stEtag = stRes.headers.get('etag');
+  const stJson = await stRes.json();
+  check(
+    'GET /api/status 200 + history',
+    stRes.status === 200 &&
+      typeof stJson.data?.uptimePercent === 'number' &&
+      Array.isArray(stJson.data?.samples),
+    `status=${stJson.data?.status}, samples=${stJson.data?.samples?.length}`
+  );
+  if (stEtag) {
+    const st304 = await fetch(`${BASE}/api/status`, { headers: { 'If-None-Match': stEtag } });
+    check('GET /api/status If-None-Match -> 304', st304.status === 304);
+  }
+
+  // 6. POST /api/contact OWASP matrix
+  const now = Date.now();
+  const validBase = {
+    name: 'Van Tin',
+    email: 'verify@example.com',
+    message: 'Kiem thu API lien he ban nang cap moi.',
+    website: '',
+    startedAt: now - 5000,
+  };
+
+  // 6a CSRF bad origin -> 403
+  const csrf = await fetch(`${BASE}/api/contact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+    body: JSON.stringify(validBase),
+  });
+  check('POST /api/contact bad Origin -> 403', csrf.status === 403);
+
+  // 6b Wrong Content-Type -> 415
+  const ct = await fetch(`${BASE}/api/contact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain', Origin: BASE },
+    body: 'hello',
+  });
+  check('POST /api/contact text/plain -> 415', ct.status === 415);
+
+  // 6c Oversized > 8KB -> 413
+  const big = await fetch(`${BASE}/api/contact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: BASE, 'X-Forwarded-For': '198.51.100.1' },
+    body: JSON.stringify({ ...validBase, message: 'x'.repeat(9000) }),
+  });
+  check('POST /api/contact >8KB -> 413', big.status === 413);
+
+  // 6d Too fast < 2s -> 400
+  const fast = await fetch(`${BASE}/api/contact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: BASE, 'X-Forwarded-For': '198.51.100.2' },
+    body: JSON.stringify({ ...validBase, startedAt: now }),
+  });
+  check('POST /api/contact too fast -> 400', fast.status === 400);
+
+  // 6e URL spam (>= 4 links) -> 400
+  const spam = await fetch(`${BASE}/api/contact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: BASE, 'X-Forwarded-For': '198.51.100.3' },
+    body: JSON.stringify({
+      ...validBase,
+      message: 'Xem https://a.com https://b.com https://c.com https://d.com',
+    }),
+  });
+  check('POST /api/contact URL spam -> 400', spam.status === 400);
+
+  // 6f Honeypot -> 200 silent
+  const hp = await fetch(`${BASE}/api/contact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: BASE, 'X-Forwarded-For': '198.51.100.4' },
+    body: JSON.stringify({ ...validBase, website: 'https://bot.example' }),
+  });
+  check('POST /api/contact honeypot -> 200 silent', hp.status === 200);
+
+  // 6g Duplicate submission -> first 200, second 409
+  const dedupIp = '198.51.100.50';
+  const dupPayload = { ...validBase, message: `Test duplicate check ${Date.now()}` };
+  const d1 = await fetch(`${BASE}/api/contact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: BASE, 'X-Forwarded-For': dedupIp },
+    body: JSON.stringify(dupPayload),
+  });
+  const d2 = await fetch(`${BASE}/api/contact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: BASE, 'X-Forwarded-For': dedupIp },
+    body: JSON.stringify(dupPayload),
+  });
+  check('POST /api/contact duplicate -> 200 then 409', d1.status === 200 && d2.status === 409, `${d1.status} -> ${d2.status}`);
+
+  // 6h Rate limit -> 6th request 429 + Retry-After
+  const rlIp = '198.51.100.77';
+  const statuses = [];
+  let retryAfter = null;
+  for (let i = 1; i <= 6; i++) {
+    const r = await fetch(`${BASE}/api/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: BASE, 'X-Forwarded-For': rlIp },
+      body: JSON.stringify({ ...validBase, message: `Rate limit probe #${i} timestamp ${Date.now()}` }),
+    });
+    statuses.push(r.status);
+    if (r.status === 429) retryAfter = r.headers.get('retry-after');
+  }
+  check(
+    'POST /api/contact rate limit -> 6th is 429 + Retry-After',
+    statuses[5] === 429 && Boolean(retryAfter),
+    `statuses=${statuses.join(',')}, Retry-After=${retryAfter}`
+  );
+
+  console.log(`\nSummary: ${passed.length} passed, ${failed.length} failed.`);
+  if (failed.length > 0) {
+    process.exit(1);
+  }
+}
+
+run().catch((err) => {
+  console.error('verify-api error:', err);
+  process.exit(1);
+});

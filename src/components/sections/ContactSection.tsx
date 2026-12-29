@@ -129,11 +129,10 @@ export function ContactSection() {
           className="font-semibold tracking-[-0.025em] text-ink-primary"
           style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)', lineHeight: 1.15 }}
         >
-          Kết nối &amp; trao đổi
+          Liên hệ
         </h2>
         <p className="max-w-xl text-sm leading-relaxed text-ink-secondary sm:text-base">
-          Góp ý về ZzzStream, hợp tác dự án phần mềm hoặc đơn giản là gửi một lời chào — tin nhắn
-          được bảo vệ bằng rate-limit và xác thực nhiều lớp.
+          Cần góp ý cho ZzzStream hoặc trao đổi dự án, cứ gửi tin nhắn bên dưới.
         </p>
       </div>
 
@@ -158,7 +157,7 @@ export function ContactSection() {
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div className="space-y-2">
                 <label htmlFor="contact-name" className="block text-xs font-medium text-ink-secondary">
-                  Họ và tên
+                  Tên của bạn
                 </label>
                 <input
                   id="contact-name"
@@ -183,7 +182,7 @@ export function ContactSection() {
 
               <div className="space-y-2">
                 <label htmlFor="contact-email" className="block text-xs font-medium text-ink-secondary">
-                  Email phản hồi
+                  Email
                 </label>
                 <input
                   id="contact-email"
@@ -213,7 +212,7 @@ export function ContactSection() {
                   htmlFor="contact-message"
                   className="block text-xs font-medium text-ink-secondary"
                 >
-                  Nội dung tin nhắn
+                  Nội dung
                 </label>
                 <span className="font-mono text-[10px] tabular-nums text-ink-muted">
                   {message.length}/1500

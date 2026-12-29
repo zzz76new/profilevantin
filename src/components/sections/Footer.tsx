@@ -13,15 +13,10 @@ export function Footer({ onBackToTop }: FooterProps) {
 
   return (
     <footer className="mx-auto w-full max-w-6xl px-5 pb-28 pt-8 sm:px-8 md:pb-12">
-      <div className="flex flex-col items-start justify-between gap-6 border-t border-white/[0.08] pt-8 sm:flex-row sm:items-center">
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-ink-primary">
-            © 2026 {OWNER_PROFILE.fullName}
-          </p>
-          <p className="text-xs text-ink-muted">
-            Next.js 15 · Liquid Glass · OWASP Hardened · UI SFX CC0 by Kenney
-          </p>
-        </div>
+      <div className="flex flex-col items-start justify-between gap-5 border-t border-white/[0.08] pt-8 sm:flex-row sm:items-center">
+        <p className="text-sm text-ink-secondary">
+          © 2026 {OWNER_PROFILE.fullName}
+        </p>
 
         <div className="flex flex-wrap items-center gap-4">
           <a

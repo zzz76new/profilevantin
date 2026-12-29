@@ -83,12 +83,12 @@ export function HeroSection({
 
       if (telemetryRef.current) {
         gsap.to(telemetryRef.current, {
-          duration: 1.05,
-          delay: 0.25,
+          duration: 0.75,
+          delay: 0.2,
           scrambleText: {
-            text: 'VI MẠCH BÁN DẪN · ĐIỆN TỬ · KỸ THUẬT PHẦN MỀM',
-            chars: '01ABCDEF·',
-            speed: 0.6,
+            text: OWNER_PROFILE.roleHeadline,
+            chars: '01·',
+            speed: 0.65,
           },
         });
       }
@@ -135,7 +135,7 @@ export function HeroSection({
       ? 'ZzzStream · Đang kiểm tra'
       : isOnline
         ? `ZzzStream · Online${serviceStatus.latencyMs ? ` · ${serviceStatus.latencyMs}ms` : ''}`
-        : 'ZzzStream · Ngoại tuyến';
+        : 'ZzzStream · Tạm gián đoạn';
 
   return (
     <section
@@ -239,20 +239,20 @@ export function HeroSection({
               </p>
               <span
                 ref={telemetryRef}
-                className="block font-mono text-[11px] tracking-[0.06em] text-ink-muted"
+                className="block text-xs text-ink-muted"
               >
-                VI MẠCH BÁN DẪN · ĐIỆN TỬ · KỸ THUẬT PHẦN MỀM
+                {OWNER_PROFILE.roleHeadline}
               </span>
             </div>
           </div>
 
-          {/* Primary Display Headline (no eyebrow above, no gradient text) */}
+          {/* Primary Display Headline */}
           <h1
             ref={headingRef}
             className="max-w-2xl text-balance font-semibold tracking-[-0.03em] text-ink-primary"
             style={{ fontSize: 'clamp(2.25rem, 5.2vw, 4.15rem)', lineHeight: 1.08 }}
           >
-            Thiết kế từ lõi phần cứng đến trải nghiệm web tối giản.
+            Học vi mạch, làm sản phẩm web.
           </h1>
 
           <p className="hero-stagger mt-5 max-w-[60ch] text-base leading-relaxed text-ink-secondary sm:text-[17px]">

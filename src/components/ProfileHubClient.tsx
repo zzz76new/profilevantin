@@ -65,11 +65,13 @@ export function ProfileHubClient({
   const refreshStatus = useCallback(async () => {
     setRefreshingStatus(true);
     try {
-      const res = await fetch('/api/status', { cache: 'no-store' });
+      const res = await fetch('/api/status?refresh=1', { cache: 'no-store' });
       const json = (await res.json()) as { ok: boolean; data?: ServiceStatusPayload };
       if (res.ok && json.ok && json.data) {
         setServiceStatus(json.data);
         play('glass');
+      } else {
+        play('error');
       }
     } catch {
       play('error');
@@ -150,7 +152,7 @@ export function ProfileHubClient({
           onSelectProject={(project) => setSelectedProject(project)}
         />
 
-        <AboutCraftSection />
+        <AboutCraftSection hardwareImageSrc={media.aboutHardware ?? null} />
         <ContactSection />
       </main>
 

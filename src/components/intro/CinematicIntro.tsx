@@ -18,8 +18,6 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
   const topShutterRef = useRef<HTMLDivElement | null>(null);
   const bottomShutterRef = useRef<HTMLDivElement | null>(null);
   const centerRef = useRef<HTMLDivElement | null>(null);
-  const counterRef = useRef<HTMLSpanElement | null>(null);
-  const scrambleRef = useRef<HTMLSpanElement | null>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const finishedRef = useRef(false);
   const { unlockAndEnable, play } = useSound();
@@ -57,23 +55,23 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
       .to(centerRef.current, {
         autoAlpha: 0,
         scale: 0.96,
-        duration: 0.28,
+        duration: 0.24,
         ease: 'power2.in',
       })
       .to(
         topShutterRef.current,
         {
           yPercent: -102,
-          duration: 0.62,
+          duration: 0.56,
           ease: 'expo.inOut',
         },
-        '-=0.06'
+        '-=0.05'
       )
       .to(
         bottomShutterRef.current,
         {
           yPercent: 102,
-          duration: 0.62,
+          duration: 0.56,
           ease: 'expo.inOut',
         },
         '<'
@@ -117,8 +115,6 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
     window.addEventListener('keydown', onKeyDown);
 
     const ctx = gsap.context(() => {
-      const progressState = { value: 0 };
-
       gsap.set(topShutterRef.current, { yPercent: 0 });
       gsap.set(bottomShutterRef.current, { yPercent: 0 });
       gsap.set(centerRef.current, { autoAlpha: 1, scale: 1 });
@@ -134,56 +130,36 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
         { drawSVG: '0% 0%' },
         {
           drawSVG: '0% 100%',
-          duration: 0.85,
-          stagger: 0.06,
+          duration: 0.72,
+          stagger: 0.05,
           ease: 'power3.out',
         },
         0
       )
         .fromTo(
           '.intro-ring',
-          { drawSVG: '0% 0%', rotation: -24, transformOrigin: '50% 50%' },
+          { drawSVG: '0% 0%', rotation: -20, transformOrigin: '50% 50%' },
           {
             drawSVG: '0% 100%',
             rotation: 0,
-            duration: 1.05,
+            duration: 0.9,
             ease: 'expo.out',
           },
-          0.08
+          0.06
         )
         .fromTo(
           '.intro-monogram',
-          { autoAlpha: 0, y: 10 },
-          { autoAlpha: 1, y: 0, duration: 0.5, ease: 'appleOut' },
-          0.32
+          { autoAlpha: 0, y: 8 },
+          { autoAlpha: 1, y: 0, duration: 0.42, ease: 'appleOut' },
+          0.24
         )
-        .to(
-          progressState,
-          {
-            value: 100,
-            duration: 1.35,
-            ease: 'power2.inOut',
-            onUpdate: () => {
-              if (counterRef.current) {
-                counterRef.current.textContent = String(Math.round(progressState.value)).padStart(2, '0');
-              }
-            },
-          },
-          0.1
+        .fromTo(
+          '.intro-name',
+          { autoAlpha: 0, y: 6 },
+          { autoAlpha: 1, y: 0, duration: 0.4, ease: 'appleOut' },
+          0.36
         )
-        .to(
-          scrambleRef.current,
-          {
-            duration: 0.95,
-            scrambleText: {
-              text: 'ĐINH VĂN TÍN · ECOSYSTEM',
-              chars: '01ABCDEF·',
-              speed: 0.55,
-            },
-          },
-          0.25
-        )
-        .to({}, { duration: 0.42 });
+        .to({}, { duration: 0.55 });
 
       timelineRef.current = tl;
     }, overlayRef);
@@ -202,9 +178,8 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
       className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
       role="dialog"
       aria-modal="true"
-      aria-label="Màn hình khởi động Đinh Văn Tín Ecosystem"
+      aria-label="Màn hình mở đầu Đinh Văn Tín"
     >
-      {/* Split obsidian glass shutters */}
       <div
         ref={topShutterRef}
         className="absolute inset-x-0 top-0 h-1/2 border-b border-white/[0.06] bg-[#09090b]"
@@ -214,17 +189,12 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
         className="absolute inset-x-0 bottom-0 h-1/2 border-t border-white/[0.06] bg-[#09090b]"
       />
 
-      {/* Subtle architectural reticle center */}
       <div
         ref={centerRef}
-        className="relative z-10 flex flex-col items-center gap-6 px-6 text-center"
+        className="relative z-10 flex flex-col items-center gap-5 px-6 text-center"
       >
-        <div className="relative h-44 w-44 sm:h-52 sm:w-52">
-          <svg
-            viewBox="0 0 220 220"
-            className="h-full w-full"
-            aria-hidden="true"
-          >
+        <div className="relative h-40 w-40 sm:h-48 sm:w-48">
+          <svg viewBox="0 0 220 220" className="h-full w-full" aria-hidden="true">
             <circle
               cx="110"
               cy="110"
@@ -260,13 +230,6 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
               stroke="rgba(125,211,252,0.42)"
               strokeWidth="1"
             />
-            <path
-              className="intro-trace"
-              d="M56 84 H34 L24 74 M164 136 H186 L196 146"
-              fill="none"
-              stroke="rgba(255,255,255,0.22)"
-              strokeWidth="1"
-            />
             <text
               className="intro-monogram"
               x="110"
@@ -283,29 +246,21 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
           </svg>
         </div>
 
-        <div className="space-y-2">
-          <span
-            ref={scrambleRef}
-            className="block font-mono text-xs tracking-[0.22em] text-skyaccent-soft/90"
-          >
-            SILICON.CORE // INIT
-          </span>
-          <p className="font-mono text-[11px] tabular-nums tracking-[0.18em] text-ink-muted">
-            CALIBRATING <span ref={counterRef}>00</span>%
-          </p>
-        </div>
+        <p className="intro-name text-sm font-medium tracking-tight text-ink-primary">
+          Đinh Văn Tín
+        </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
           <button
             type="button"
             onClick={() => {
               void unlockAndEnable();
               finishIntro();
             }}
-            className="liquid-glass inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-xs font-medium text-ink-primary transition-transform hover:scale-[1.02] active:scale-[0.98]"
+            className="liquid-glass inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-xs font-medium text-ink-primary transition-transform hover:scale-[1.02] active:scale-[0.98]"
           >
             <Volume2 className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
-            Bật âm &amp; Khám phá
+            Bật âm
           </button>
           <button
             type="button"
@@ -313,7 +268,7 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
               play('close');
               finishIntro();
             }}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/10 px-4 text-xs text-ink-secondary transition-colors hover:border-white/25 hover:text-ink-primary"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/10 px-4 text-xs text-ink-secondary transition-colors hover:border-white/25 hover:text-ink-primary"
           >
             Bỏ qua
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

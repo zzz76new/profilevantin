@@ -617,14 +617,11 @@ export function SiliconMonolith3D() {
   }
 
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-center">
+    <div className="relative flex h-full w-full items-center justify-center">
       <div
         ref={hostRef}
         className="h-[310px] w-full max-w-[460px] sm:h-[380px] lg:h-[440px]"
       />
-      <p className="pointer-events-none -mt-3 select-none font-mono text-[11px] tracking-[0.14em] text-ink-muted/90">
-        RÊ CHUỘT HOẶC CHẠM ĐỂ TƯƠNG TÁC 3D
-      </p>
     </div>
   );
 }

@@ -6,7 +6,7 @@ const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 /**
  * Kiểm tra an toàn sự tồn tại của file ảnh trong `public/` phía server.
  * Chặn tuyệt đối path traversal. Nếu chưa bỏ file ảnh vào `public/`,
- * trả về `null` để component SmartImage render fallback mockup kính lỏng,
+ * trả về `null` để component SmartImage render fallback kính lỏng,
  * đảm bảo 0 lỗi HTTP 404 trong Console/Network.
  */
 export function resolvePublicAsset(webPath: string): string | null {
@@ -32,6 +32,7 @@ export function resolvePublicAsset(webPath: string): string | null {
 export interface ResolvedMediaMap {
   avatar: string | null;
   avatarAlt: string | null;
+  aboutHardware: string | null;
   previews: Record<string, (string | null)[]>;
 }
 
@@ -46,6 +47,7 @@ export function resolveHubMedia(
   return {
     avatar: resolvePublicAsset('/avatar.jpg'),
     avatarAlt: resolvePublicAsset('/avatar-alt.jpg'),
+    aboutHardware: resolvePublicAsset('/previews/about-hardware.jpg'),
     previews,
   };
 }

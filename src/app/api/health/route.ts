@@ -1,8 +1,10 @@
-import { apiOk, methodNotAllowed } from '@/lib/api-response';
+import type { NextRequest } from 'next/server';
+import { apiOk, getRequestId, methodNotAllowed } from '@/lib/api-response';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const requestId = getRequestId(req);
   return apiOk(
     {
       status: 'healthy',
@@ -11,6 +13,7 @@ export async function GET() {
     {
       headers: {
         'Cache-Control': 'no-store',
+        'X-Request-Id': requestId,
       },
     }
   );

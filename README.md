@@ -27,20 +27,24 @@ profilevantin/
 │   │   └── error.wav
 │   ├── avatar.jpg                      # (Tùy chọn) Ảnh đại diện chính
 │   ├── avatar-alt.jpg                  # (Tùy chọn) Ảnh đại diện phụ khi hover/chạm
-│   └── previews/                       # (Tùy chọn) Ảnh xem trước cho Ecosystem Hub
-│       ├── zzz-1.jpg .. zzz-3.jpg      # ZzzStream showcase (16:9)
-│       ├── tiktok-1.jpg .. tiktok-3.jpg # TikTok fan stack (9:16)
+│   └── previews/                       # Ảnh thật tối ưu cho Ecosystem Hub & Về mình
+│       ├── zzz-1.jpg .. zzz-3.jpg      # Ảnh chụp thật ZzzStream (16:9)
+│       ├── tiktok-1.jpg .. tiktok-3.jpg # Ảnh dọc 9:16 (đồng bộ tông Đen–Bạc–Xanh nhẹ)
+│       ├── about-hardware.jpg          # Macro silicon wafer monochrome
 │       ├── siliconlab.jpg
 │       ├── circuitkit.jpg
 │       ├── zzznotes.jpg
 │       └── telemetry.jpg
+├── scripts/
+│   └── verify-api.mjs                  # Bộ kiểm thử tự động 27 test case API & OWASP
 ├── src/
 │   ├── app/
 │   │   ├── api/
 │   │   │   ├── health/route.ts         # GET /api/health
-│   │   │   ├── ecosystem/route.ts      # GET /api/ecosystem?status=all|live|coming_soon
-│   │   │   ├── status/route.ts         # GET /api/status (SSRF-safe allowlist + cache 60s)
-│   │   │   └── contact/route.ts        # POST /api/contact (CSRF, 8KB cap, rate-limit, Zod, honeypot)
+│   │   │   ├── ecosystem/route.ts      # GET /api/ecosystem?status=&q= (+ summary, ETag/304)
+│   │   │   ├── ecosystem/[slug]/route.ts # GET /api/ecosystem/[slug] (ETag/304, 400/404)
+│   │   │   ├── status/route.ts         # GET /api/status (?refresh=1 rate-limit, lịch sử 10 mẫu, ETag/304)
+│   │   │   └── contact/route.ts        # POST /api/contact (CSRF, 8KB cap, rate-limit, dedupe 409, URL spam, Zod)
 │   │   ├── globals.css                 # Liquid Glass CSS tokens, film grain, marquee
 │   │   ├── layout.tsx                  # Fonts, SEO Metadata, OpenGraph, Providers
 │   │   ├── page.tsx                    # RSC nạp dữ liệu ecosystem + status + resolved media
@@ -113,20 +117,18 @@ Mở `http://localhost:3000`. Khi chưa bỏ ảnh vào `public/`, `SmartImage` 
 
 ---
 
-## 3. Kiểm thử API & Bảo mật (cURL)
+## 3. Kiểm thử API & Bảo mật
 
 ```bash
-# 1. Health check
+# Chạy bộ test tự động (27 test case: ETag/304, [slug], ?q=, history, X-Request-Id, 409, 400, 403, 413, 415, 429)
+npm run test:api
+
+# Hoặc test nhanh bằng curl:
 curl.exe -s http://localhost:3000/api/health
-
-# 2. Ecosystem API (hợp lệ & sai tham số -> 400)
-curl.exe -s "http://localhost:3000/api/ecosystem?status=live"
+curl.exe -s "http://localhost:3000/api/ecosystem?status=live&q=zzz"
+curl.exe -s http://localhost:3000/api/ecosystem/zzzstream
 curl.exe -i "http://localhost:3000/api/ecosystem?status=invalid"
-
-# 3. Live Status ZzzStream (cache 60s)
 curl.exe -s http://localhost:3000/api/status
-
-# 4. Security Headers
 curl.exe -sI http://localhost:3000/
 
 # 5. Contact API (test hợp lệ)

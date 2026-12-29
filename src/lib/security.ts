@@ -1,8 +1,10 @@
+import crypto from 'node:crypto';
 import type { NextRequest } from 'next/server';
 import { publicEnv } from '@/lib/env';
 
 export const MAX_CONTACT_PAYLOAD_BYTES = 8 * 1024; // 8KB
 export const MIN_FORM_FILL_TIME_MS = 2000; // >= 2 giây
+export const DUPLICATE_CONTACT_WINDOW_MS = 15 * 60 * 1000; // 15 phút
 
 export class PayloadTooLargeError extends Error {
   constructor(message = 'Dung lượng dữ liệu gửi lên vượt giới hạn cho phép (8KB).') {
@@ -152,4 +154,40 @@ export function isSafeExternalUrl(url: string | null | undefined): boolean {
   } catch {
     return false;
   }
+}
+
+interface GlobalDedupState {
+  __vtContactDedup?: Map<string, number>;
+}
+
+const gDedup = globalThis as typeof globalThis & GlobalDedupState;
+
+export function computeContactFingerprint(ip: string, email: string, message: string): string {
+  const normalized = `${ip}|${email.trim().toLowerCase()}|${message.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+  return crypto.createHash('sha256').update(normalized).digest('hex');
+}
+
+export function isDuplicateContact(
+  fingerprint: string,
+  windowMs: number = DUPLICATE_CONTACT_WINDOW_MS
+): boolean {
+  if (!gDedup.__vtContactDedup) {
+    gDedup.__vtContactDedup = new Map<string, number>();
+  }
+  const map = gDedup.__vtContactDedup;
+  const now = Date.now();
+
+  for (const [key, expiresAt] of map.entries()) {
+    if (expiresAt <= now) {
+      map.delete(key);
+    }
+  }
+
+  const existingExpiry = map.get(fingerprint);
+  if (existingExpiry && existingExpiry > now) {
+    return true;
+  }
+
+  map.set(fingerprint, now + windowMs);
+  return false;
 }

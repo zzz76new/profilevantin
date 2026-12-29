@@ -37,8 +37,20 @@ function buildCsp(req: NextRequest): string {
 }
 
 export function middleware(req: NextRequest) {
-  const response = NextResponse.next();
+  const existingRequestId = req.headers.get('x-request-id');
+  const requestId =
+    existingRequestId && /^[A-Za-z0-9_-]{8,64}$/.test(existingRequestId)
+      ? existingRequestId
+      : crypto.randomUUID();
 
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-request-id', requestId);
+
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+
+  response.headers.set('X-Request-Id', requestId);
   response.headers.set('Content-Security-Policy', buildCsp(req));
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'DENY');
