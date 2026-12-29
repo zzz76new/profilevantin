@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112" fill="none">
+  <title>Lì xì Tết 2027</title>
+  <!-- White die-cut sticker border -->
+  <rect x="10" y="8" width="76" height="96" rx="14" fill="#FAFAFA"/>
+  <!-- Muted crimson lucky envelope body -->
+  <rect x="14" y="12" width="68" height="88" rx="10" fill="#A82428"/>
+  <rect x="14" y="12" width="68" height="88" rx="10" stroke="#F3CA7A" stroke-opacity="0.45" stroke-width="1.2"/>
+  <!-- Top flap curve -->
+  <path d="M14 22C14 16.477 18.477 12 24 12H72C77.523 12 82 16.477 82 22V34C71 44 59 48 48 48C37 48 25 44 14 34V22Z" fill="#C43035"/>
+  <path d="M14 34C25 44 37 48 48 48C59 48 71 44 82 34" stroke="#F3CA7A" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Gold seal medallion -->
+  <circle cx="48" cy="48" r="11" fill="#F3CA7A"/>
+  <circle cx="48" cy="48" r="8.5" stroke="#8C1D20" stroke-width="1.1"/>
+  <rect x="44.5" y="44.5" width="7" height="7" rx="1" stroke="#8C1D20" stroke-width="1.2"/>
+  <!-- Subtle gold 2027 lettering -->
+  <text x="48" y="82" text-anchor="middle" fill="#FDE68A" font-family="ui-monospace, monospace" font-size="11" font-weight="600" letter-spacing="1.5">2027</text>
+</svg>

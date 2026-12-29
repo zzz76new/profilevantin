@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128" fill="none">
+  <title>Lồng đèn Tết</title>
+  <!-- White die-cut sticker outline -->
+  <path d="M48 6C51 6 53 8 53 11V16H59C62 16 64 18 64 21V24C75 29 82 41 82 55C82 69 75 81 64 86V89C64 92 62 94 59 94H54V114C54 118 51 121 48 121C45 121 42 118 42 114V94H37C34 94 32 92 32 89V86C21 81 14 69 14 55C14 41 21 29 32 24V21C32 18 34 16 37 16H43V11C43 8 45 6 48 6Z" fill="#FAFAFA"/>
+  <!-- Hanging cord -->
+  <line x1="48" y1="9" x2="48" y2="20" stroke="#F3CA7A" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Lantern caps -->
+  <rect x="35" y="19" width="26" height="7" rx="2.5" fill="#F3CA7A"/>
+  <rect x="35" y="84" width="26" height="7" rx="2.5" fill="#F3CA7A"/>
+  <!-- Warm crimson lantern body -->
+  <ellipse cx="48" cy="55" rx="30" ry="30" fill="#B52B2F"/>
+  <!-- Subtle inner warm glow -->
+  <ellipse cx="48" cy="55" rx="18" ry="26" fill="#D9453F" fill-opacity="0.55"/>
+  <!-- Ribs -->
+  <ellipse cx="48" cy="55" rx="14" ry="29.5" stroke="#F3CA7A" stroke-opacity="0.55" stroke-width="1.2"/>
+  <line x1="48" y1="26" x2="48" y2="84" stroke="#F3CA7A" stroke-opacity="0.4" stroke-width="1"/>
+  <!-- Tassel -->
+  <line x1="48" y1="91" x2="48" y2="115" stroke="#C43035" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="48" cy="96" r="2.6" fill="#F3CA7A"/>
+</svg>

@@ -317,7 +317,10 @@ body {
   .intro-fade-up,
   .bare-arc-spin,
   .void-wake-pulse,
-  .nav-progress-bar {
+  .nav-progress-bar,
+  .tet-petal,
+  .tet-sway,
+  .tet-float-slow {
     animation: none !important;
   }
   * {
@@ -367,18 +370,70 @@ body {
   animation: void-wake-breathe 5.2s ease-in-out infinite;
 }
 
+/* Subtle Vietnamese Tet 2027 spring breeze & gentle sticker motion (Homepage Hero only, pure CSS GPU) */
+@keyframes tet-breeze {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.62;
+  }
+  85% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(88px, 560px, 0) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+.tet-petal {
+  animation: tet-breeze 12s linear infinite;
+}
+
+@keyframes tet-gentle-sway {
+  0%, 100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+.tet-sway {
+  transform-origin: 50% 0%;
+  animation: tet-gentle-sway 5.2s ease-in-out infinite;
+}
+
+@keyframes tet-gentle-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.tet-float-slow {
+  animation: tet-gentle-float 4.8s ease-in-out infinite;
+}
+
 .vt-chip {
   touch-action: pan-y pinch-zoom;
   -webkit-tap-highlight-color: transparent;
-  background: radial-gradient(ellipse 49% 42% at 47% 52%, #166c9938, transparent),
-              radial-gradient(ellipse 35% 26% at 69% 62%, #7065ea26, transparent);
+  background:
+    radial-gradient(ellipse 46% 40% at 50% 50%, rgba(243, 202, 122, 0.14), transparent 70%),
+    radial-gradient(ellipse 38% 32% at 64% 44%, rgba(181, 43, 47, 0.11), transparent 72%),
+    radial-gradient(ellipse 49% 42% at 47% 52%, #166c9932, transparent),
+    radial-gradient(ellipse 35% 26% at 69% 62%, #7065ea22, transparent);
 }
 .vt-chip::before {
   content: '';
   position: absolute;
   inset: 8% 4%;
   z-index: -1;
-  background-image: radial-gradient(#80cffa45 0.8px, transparent 1px);
+  background-image: radial-gradient(rgba(243, 202, 122, 0.28) 0.8px, transparent 1px);
   background-size: 16px 16px;
   mask-image: radial-gradient(ellipse, black 38%, transparent 74%);
 }

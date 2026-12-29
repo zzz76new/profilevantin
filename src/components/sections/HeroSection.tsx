@@ -10,6 +10,7 @@ import { useFinePointer } from '@/hooks/useFinePointer';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSound } from '@/components/providers/SoundProvider';
 import { SmartImage } from '@/components/ui/SmartImage';
+import { TetHeroDecor, TetChipCornerStickers } from '@/components/home/TetHeroDecor';
 import { cn } from '@/lib/utils';
 
 const SiliconMonolith3D = dynamic(
@@ -145,32 +146,42 @@ export function HeroSection({
       ref={sectionRef}
       className="relative mx-auto flex min-h-[86svh] w-full max-w-6xl items-center px-5 pb-14 pt-28 sm:px-8 md:min-h-[84svh] md:pb-16 md:pt-32"
     >
-      <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+      <TetHeroDecor />
+      <div className="relative z-10 grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
         {/* Left column: identity, chibi admin avatar morph, headline & CTAs */}
         <div className="order-1 flex flex-col items-start lg:col-span-7">
-          {/* Live status pill */}
-          <button
-            type="button"
-            onClick={() => {
-              play('navigate');
-              onJumpToEcosystem();
-            }}
-            onMouseEnter={() => play('hover')}
-            className="hero-stagger liquid-glass-subtle mb-7 inline-flex min-h-[38px] items-center gap-2.5 rounded-full border border-white/15 px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40"
-          >
-            <span
-              className={cn(
-                'h-2 w-2 rounded-full',
-                serviceStatus === null
-                  ? 'bg-ink-muted'
-                  : isOnline
-                    ? 'live-dot-pulse bg-skyaccent'
-                    : 'bg-amber-400'
-              )}
-              aria-hidden="true"
-            />
-            <span className="font-mono text-xs tabular-nums">{statusText}</span>
-          </button>
+          {/* Status pill + Minimal Lunar New Year 2027 greeting */}
+          <div className="hero-stagger mb-7 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                play('navigate');
+                onJumpToEcosystem();
+              }}
+              onMouseEnter={() => play('hover')}
+              className="liquid-glass-subtle inline-flex min-h-[38px] items-center gap-2.5 rounded-full border border-white/15 px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40"
+            >
+              <span
+                className={cn(
+                  'h-2 w-2 rounded-full',
+                  serviceStatus === null
+                    ? 'bg-ink-muted'
+                    : isOnline
+                      ? 'live-dot-pulse bg-skyaccent'
+                      : 'bg-amber-400'
+                )}
+                aria-hidden="true"
+              />
+              <span className="font-mono text-xs tabular-nums">{statusText}</span>
+            </button>
+
+            <span className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[#f3ca7a]/25 bg-[#f3ca7a]/[0.06] px-3.5 text-xs font-medium text-ink-primary">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F4C752]" aria-hidden="true" />
+              <span className="text-[#F3CA7A]">Tết 2027</span>
+              <span className="text-white/30" aria-hidden="true">·</span>
+              <span className="text-ink-primary/90">Vạn sự như ý</span>
+            </span>
+          </div>
 
           {/* Admin Chibi Avatar Interactive Morph */}
           <div className="hero-stagger mb-6 flex items-center gap-4">
@@ -304,6 +315,7 @@ export function HeroSection({
         {/* Right column on PC / directly below CTAs on Mobile: interactive 3D Silicon Monolith */}
         <div className="hero-stagger order-2 flex items-center justify-center lg:col-span-5">
           <div className="relative flex w-full items-center justify-center">
+            <TetChipCornerStickers />
             <SiliconMonolith3D />
           </div>
         </div>

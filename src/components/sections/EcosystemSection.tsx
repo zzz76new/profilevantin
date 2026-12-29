@@ -595,12 +595,19 @@ export function EcosystemSection({
       className="cv-section mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-16 sm:px-8 md:py-20"
     >
       <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-        <h2
-          className="font-semibold tracking-[-0.025em] text-ink-primary"
-          style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.4rem)', lineHeight: 1.15 }}
-        >
-          Sản phẩm đã làm
-        </h2>
+        <div className="flex items-center gap-2.5">
+          <h2
+            className="font-semibold tracking-[-0.025em] text-ink-primary"
+            style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.4rem)', lineHeight: 1.15 }}
+          >
+            Sản phẩm đã làm
+          </h2>
+          <span
+            aria-hidden="true"
+            className="inline-block h-2 w-2 rounded-full bg-[#F4C752]/80"
+            title="Tết 2027"
+          />
+        </div>
 
         {/* Filter tabs */}
         <div
