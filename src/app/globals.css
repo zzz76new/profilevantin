@@ -196,6 +196,7 @@ body {
 .marquee-track {
   display: flex;
   width: max-content;
+  padding-right: 0.625rem;
   will-change: transform;
   animation: marquee-scroll 34s linear infinite;
 }
@@ -284,4 +285,58 @@ body {
   * {
     scroll-behavior: auto !important;
   }
+}
+
+.vt-chip {
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(ellipse 49% 42% at 47% 52%, #166c9938, transparent),
+              radial-gradient(ellipse 35% 26% at 69% 62%, #7065ea26, transparent);
+}
+.vt-chip::before {
+  content: '';
+  position: absolute;
+  inset: 8% 4%;
+  z-index: -1;
+  background-image: radial-gradient(#80cffa45 0.8px, transparent 1px);
+  background-size: 16px 16px;
+  mask-image: radial-gradient(ellipse, black 38%, transparent 74%);
+}
+.vt-chip-hint {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 18px;
+  color: #beeaff;
+  background: #0b1725e8;
+  border-radius: 24px;
+  border: 1px solid #85d6fd3d;
+  transition: background-color 180ms, border-color 180ms;
+}
+.vt-chip:is(:hover,:focus-visible,[aria-pressed=true]) .vt-chip-hint {
+  background: #142941;
+  border-color: #8be6ff88;
+}
+.vt-die-static {
+  display: block;
+  width: min(58%, 185px);
+  margin: auto;
+  aspect-ratio: 1;
+  background: url('/vt-die.svg') center / contain no-repeat;
+  transform: perspective(680px) rotateX(38deg) rotateZ(-30deg);
+  border-radius: 7%;
+  box-shadow: 0 3px #79d9ff,0 11px #1d354d,0 14px #ffbe78,0 22px #193650;
+}
+.vt-chip[aria-pressed=true] .vt-die-static {
+  box-shadow: 0 3px #79d9ff,0 23px #1d354d,0 26px #ffbe78,0 42px #193650;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vt-die-static { transition: box-shadow 360ms ease-out; }
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useInView } from 'framer-motion';
 import {
   ArrowUpRight,
   RefreshCw,
@@ -116,7 +116,15 @@ function ZzzStreamCard({
   const [relativeChecked, setRelativeChecked] = useState<string | null>(null);
   const reduced = useReducedMotion();
   const { play } = useSound();
-  const progressRef = useRef(0);
+  const preview = useRef<HTMLDivElement>(null);
+  const inView = useInView(preview, { amount: 0.2 });
+  const [tabActive, setTabActive] = useState(true);
+  useEffect(() => {
+    const sync = () => setTabActive(!document.hidden);
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, []);
 
   useEffect(() => {
     if (!serviceStatus?.checkedAt) {
@@ -129,11 +137,10 @@ function ZzzStreamCard({
     return () => window.clearInterval(id);
   }, [serviceStatus?.checkedAt]);
 
-  const shouldAutoPlay = !paused && !hovered && !reduced;
+  const shouldAutoPlay = inView && tabActive && !paused && !hovered && !reduced;
 
   useEffect(() => {
     if (!shouldAutoPlay) return;
-    progressRef.current = 0;
     const timer = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % ZZZ_SLIDES.length);
     }, 4500);
@@ -206,19 +213,21 @@ function ZzzStreamCard({
 
         {/* Auto Crossfade & Hover Switch Showcase */}
         <div
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
+          ref={preview}
+          onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(true); }}
+          onPointerLeave={() => setHovered(false)}
           className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-surface-1"
         >
           <div className="relative h-[220px] w-full sm:h-[250px]">
-            <AnimatePresence mode="wait">
+            <AnimatePresence initial={false} mode="sync">
               <motion.div
                 key={activeSlide}
-                initial={reduced ? false : { opacity: 0, scale: 1.02 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={reduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
                 exit={reduced ? undefined : { opacity: 0 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className={cn('absolute inset-0', shouldAutoPlay && 'ken-burns')}
+                className="absolute inset-0 ken-burns"
+                style={{ animationPlayState: shouldAutoPlay ? 'running' : 'paused' }}
               >
                 <SmartImage
                   src={mediaList[activeSlide] ?? null}
@@ -590,8 +599,9 @@ export function EcosystemSection({
                 role="tab"
                 aria-selected={active}
                 onClick={() => {
+                  if (active) return;
                   setFilter(tab.id);
-                  play('switch');
+                  play('filter');
                 }}
                 className={cn(
                   'relative min-h-[40px] shrink-0 rounded-full px-4 text-xs font-medium transition-colors sm:text-[13px]',

@@ -77,10 +77,10 @@ export function HeroSection({
       gsap.from('.hero-stagger', {
         y: 16,
         opacity: 0,
-        duration: 0.65,
-        stagger: 0.07,
+        duration: 0.54,
+        stagger: 0.048,
         ease: 'appleOut',
-        delay: 0.14,
+        delay: 0.06,
       });
 
       if (telemetryRef.current) {
@@ -152,7 +152,7 @@ export function HeroSection({
           <button
             type="button"
             onClick={() => {
-              play('click');
+              play('navigate');
               onJumpToEcosystem();
             }}
             onMouseEnter={() => play('hover')}

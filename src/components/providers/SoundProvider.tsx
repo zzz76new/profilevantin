@@ -38,16 +38,12 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleSound = useCallback(() => {
-    setEnabled((prev) => {
-      const next = !prev;
-      soundEngine.setEnabled(next);
-      if (next) {
-        void soundEngine.unlock().then(() => {
-          soundEngine.play('switch');
-        });
-      }
-      return next;
-    });
+    const next = !soundEngine.isEnabled();
+    soundEngine.setEnabled(next);
+    setEnabled(next);
+    if (next) {
+      void soundEngine.unlock().then(() => soundEngine.play('switch'));
+    }
   }, []);
 
   const unlockAndEnable = useCallback(async () => {

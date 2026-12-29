@@ -36,7 +36,7 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     ensureGsapRegistered();
 
     const lenis = new Lenis({
-      lerp: 0.1,
+      lerp: 0.14,
       wheelMultiplier: 0.92,
       smoothWheel: true,
       autoRaf: false,
@@ -71,8 +71,8 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     if (lenisRef.current && !prefersReduced) {
       lenisRef.current.scrollTo(target, {
         offset,
-        duration: 0.9,
-        easing: (t) => 1 - Math.pow(1 - t, 3),
+        duration: 0.72,
+        easing: (t) => 1 - Math.pow(1 - t, 4),
       });
       return;
     }

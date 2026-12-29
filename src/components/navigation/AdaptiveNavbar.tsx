@@ -56,7 +56,7 @@ export function AdaptiveNavbar({
   const { enabled, toggleSound, play } = useSound();
 
   const handleNav = (id: NavSectionId) => {
-    play('click');
+    play('navigate');
     onNavigate(id);
   };
 

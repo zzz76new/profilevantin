@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="-256 -256 512 512">
+  <defs>
+    <linearGradient id="wafer" x2="1" y2="1">
+      <stop stop-color="#193854"/><stop offset=".4" stop-color="#071a30"/><stop offset=".74" stop-color="#242044"/><stop offset="1" stop-color="#0b1427"/>
+    </linearGradient>
+    <linearGradient id="iridescent" x2="1" y2=".8">
+      <stop stop-color="#58f8e5"/><stop offset=".33" stop-color="#a2ebff"/><stop offset=".64" stop-color="#699aff"/><stop offset="1" stop-color="#cb95ff"/>
+    </linearGradient>
+    <pattern id="banks" width="9" height="16" patternUnits="userSpaceOnUse">
+      <rect width="6" height="13" rx="1" fill="#7cbcff" opacity=".34"/><path stroke="#5adeff" d="M1 1h4"/>
+    </pattern>
+    <pattern id="pads" width="14" height="14" patternUnits="userSpaceOnUse">
+      <rect x="3" y="1" width="8" height="12" rx="1" fill="#d59858"/><rect x="4" y="2" width="6" height="4" fill="#ffeac0"/>
+    </pattern>
+    <g id="sector">
+      <path d="M-219 -218h108v108h-108z" fill="#061120" stroke="#528cba" stroke-width="2"/>
+      <rect x="-213" y="-212" width="96" height="96" fill="url(#banks)"/>
+      <path d="M-210 -171h90m-90 6h90m-48 -46v91" stroke="#132b48" stroke-width="4"/>
+      <rect x="-224" y="-250" width="448" height="13" fill="url(#pads)"/>
+      <path d="M-218 -228H218M-218 -100H-100V-218" stroke="currentColor" opacity=".5" fill="none"/>
+      <g stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round">
+        <path d="M-91 -216v62l41 41v42M-79 -216v58l40 40v47M-67 -216v54l39 39v52M-55 -216v50l38 38v57M-43 -216v46l37 37v62"/>
+        <path d="M91 -216v62l-41 41v42M79 -216v58l-40 40v47M67 -216v54l-39 39v52M55 -216v50l-38 38v57M43 -216v46l-37 37v62"/>
+        <path d="M-91 -133v25l28 28m154 -53v25l-28 28" stroke="#ffa85e"/>
+      </g>
+      <g fill="currentColor"><circle cx="-91" cy="-216" r="4"/><circle cx="91" cy="-216" r="4"/>
+        <rect x="-32" y="-219" width="64" height="42" rx="4" opacity=".18"/>
+        <path d="M-25 -210h50m-50 8h50m-50 8h50m-50 8h50" stroke="currentColor" stroke-width="3"/>
+      </g>
+      <circle cx="-233" cy="-233" r="7" stroke="#ffdea2" fill="#1b2840" stroke-width="3"/>
+    </g>
+  </defs>
+  <rect x="-255" y="-255" width="510" height="510" rx="18" fill="url(#wafer)" stroke="url(#iridescent)" stroke-width="2"/>
+  <use xlink:href="#sector" color="#47e4ff"/><use xlink:href="#sector" transform="rotate(90)" color="#a18cff"/>
+  <use xlink:href="#sector" transform="rotate(180)" color="#739cff"/><use xlink:href="#sector" transform="rotate(270)" color="#56e7cb"/>
+  <rect x="-85" y="-85" width="170" height="170" rx="12" fill="#060e1f" stroke="url(#iridescent)" stroke-width="4"/>
+  <rect x="-77" y="-77" width="154" height="154" rx="8" fill="url(#wafer)" stroke="#b1f2ff"/>
+  <path fill="url(#iridescent)" d="M-65 -40h20l18 52 17-52h22L-16 33h-23ZM23 -40h45v17H50v56H31v-56H16Z"/>
+  <path d="M-48 54H48" stroke="url(#iridescent)" stroke-width="3"/>
+</svg>
