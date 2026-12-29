@@ -44,9 +44,9 @@ export const OWNER_PROFILE = {
   shortName: 'Tín',
   roleHeadline: 'Vi mạch · Điện tử · Web',
   summary:
-    'Sinh viên Công nghệ Vi mạch Bán dẫn & Điện tử. Làm web cá nhân, nội dung ngắn và chia sẻ công cụ học tập.',
+    'Sinh viên đam mê phần cứng, làm web cá nhân, nội dung ngắn và chia sẻ công cụ học tập.',
   location: 'Việt Nam',
-  major: 'Công nghệ Vi mạch Bán dẫn & Điện tử',
+  major: 'Vi mạch & Điện tử',
   links: {
     zzzstream: 'https://zzzstream.vercel.app',
     tiktok: 'https://www.tiktok.com/@777666zzzst?is_from_webapp=1&sender_device=pc',

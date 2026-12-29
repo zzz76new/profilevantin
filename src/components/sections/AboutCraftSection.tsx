@@ -74,26 +74,17 @@ export function AboutCraftSection() {
           <div className="flex h-full flex-col justify-between gap-6">
             <div className="space-y-4 text-base leading-relaxed text-ink-secondary">
               <p>
-                Mình là sinh viên{' '}
-                <span className="font-medium text-ink-primary">{OWNER_PROFILE.major}</span>. Ngoài
-                phần cứng, mạch số và Verilog trên lớp, mình thích tự dựng web cá nhân và sản xuất
+                Mình là sinh viên đam mê phần cứng, mạch số, Verilog, tự dựng web cá nhân và làm
                 video ngắn.
               </p>
               <p>
-                Website này tổng hợp các dự án đang chạy (
-                <span className="font-medium text-ink-primary">ZzzStream</span>,{' '}
-                <span className="font-medium text-ink-primary">TikTok</span>), danh mục tài khoản hỗ
-                trợ qua Telegram và kho tài liệu miễn phí.
+                Đây là nơi tổng hợp <span className="font-medium text-ink-primary">ZzzStream</span>,{' '}
+                <span className="font-medium text-ink-primary">TikTok</span>, các loại tài khoản và
+                kho tài liệu miễn phí.
               </p>
             </div>
 
-            <dl className="grid grid-cols-1 gap-4 border-t border-white/10 pt-5 sm:grid-cols-3">
-              <div>
-                <dt className="text-xs font-medium text-ink-muted">Chuyên ngành</dt>
-                <dd className="mt-1 text-sm font-semibold text-ink-primary">
-                  Vi mạch &amp; Điện tử
-                </dd>
-              </div>
+            <dl className="grid grid-cols-1 gap-4 border-t border-white/10 pt-5 sm:grid-cols-2">
               <div>
                 <dt className="text-xs font-medium text-ink-muted">Đang vận hành</dt>
                 <dd className="mt-1 text-sm font-semibold text-ink-primary">
