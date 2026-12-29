@@ -25,6 +25,7 @@ interface FieldErrors {
 }
 
 export function ContactSection() {
+  const pending = useRef(false);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const [name, setName] = useState('');
@@ -40,7 +41,7 @@ export function ContactSection() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (status === 'submitting') return;
+    if (pending.current) return;
     const payload = { name, email, message, website, startedAt: startedAtRef.current };
     const validation = contactPayloadSchema.safeParse(payload);
     if (!validation.success) {
@@ -52,6 +53,12 @@ export function ContactSection() {
       if (first) document.getElementById('contact-' + first)?.focus();
       return;
     }
+    if (Date.now() - startedAtRef.current < 2000) {
+      setStatus('error');
+      setFeedback('Hãy đợi vài giây rồi gửi lại.');
+      return;
+    }
+    pending.current = true;
     setStatus('submitting');
     setFeedback('');
     setFieldErrors({});
@@ -60,6 +67,11 @@ export function ContactSection() {
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
+        mode: 'same-origin',
+        credentials: 'same-origin',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-store',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -67,26 +79,21 @@ export function ContactSection() {
         signal: AbortSignal.timeout(15000),
       });
 
-      const json = (await response.json()) as {
-        ok: boolean;
-        data?: { message?: string };
-        error?: { message?: string; fieldErrors?: FieldErrors };
-      };
-
+      const json = await response.json();
       if (!response.ok || !json.ok) {
+        const feedbackByStatus: Record<number, string> = {
+          400: 'Kiểm tra lại nội dung và thử gửi sau vài giây.',
+          409: 'Bạn đã gửi tin nhắn này gần đây.',
+          429: 'Bạn gửi quá nhanh. Vui lòng thử lại sau ít phút.',
+        };
         setStatus('error');
-        setFeedback(json.error?.message ?? 'Không thể gửi tin nhắn lúc này. Vui lòng thử lại.');
-        if (json.error?.fieldErrors) {
-          setFieldErrors(json.error.fieldErrors);
-        }
+        setFeedback(feedbackByStatus[response.status] ?? 'Chưa gửi được tin nhắn. Bạn có thể thử lại sau hoặc nhắn qua Telegram.');
         play('error');
         return;
       }
 
       setStatus('success');
-      setFeedback(
-        json.data?.message ?? 'Tin nhắn đã được gửi thành công. Tín sẽ phản hồi sớm nhất.'
-      );
+      setFeedback('Tin nhắn đã được gửi thành công. Tín sẽ phản hồi bạn sớm nhất có thể.');
       setName('');
       setEmail('');
       setMessage('');
@@ -97,6 +104,8 @@ export function ContactSection() {
       setStatus('error');
       setFeedback('Lỗi kết nối mạng. Vui lòng kiểm tra đường truyền và thử lại.');
       play('error');
+    } finally {
+      pending.current = false;
     }
   };
 

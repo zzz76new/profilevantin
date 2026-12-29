@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import {
   AVAILABLE_APP_LOGOS,
+  catalogLogo,
   RESOURCE_FORMATS,
   RESOURCE_FORMAT_META,
   TELEGRAM_STORE_CONTACT,
@@ -41,6 +42,8 @@ import {
 } from '@/data/catalog';
 import type { CatalogHealth } from '@/lib/catalog-repo';
 import { useSound } from '@/components/providers/SoundProvider';
+import { isSafeExternalUrl } from '@/lib/urls';
+import { checkUploadType, matchesFileHeader, uploadAccept, uploadRequestSchema } from '@/lib/upload';
 import { cn, normalizeSearch } from '@/lib/utils';
 
 type AdminTab = 'resources' | 'accounts' | 'schema';
@@ -70,61 +73,29 @@ function slugify(value: string): string {
     .slice(0, 60);
 }
 
-const SUPABASE_SCHEMA_SQL = `DO $$
-BEGIN
-  create table if not exists public.account_offers (
-    id text primary key,
-    title text not null,
-    logo text not null,
-    category text not null check (category in ('ai','design','study','media','custom')),
-    category_label text not null,
-    status text not null default 'available' check (status in ('available','limited','contact')),
-    status_label text not null,
-    summary text not null,
-    telegram_prefill text not null,
-    sort_order int not null default 0,
-    created_at timestamptz not null default now()
-  );
-
-  create table if not exists public.free_resources (
-    id text primary key,
-    slug text unique not null,
-    kind text not null check (kind in ('skill','academic','link')),
-    title text not null,
-    format text not null check (format in ('LINK','SKILL','PDF','DOCX','PPTX','TXT','APK','EXE','ZIP')),
-    tag text not null,
-    summary text not null,
-    updated_at text not null,
-    file_size text,
-    highlights jsonb not null default '[]'::jsonb,
-    snippet_title text,
-    snippet text,
-    external_url text,
-    download_url text,
-    created_at timestamptz not null default now()
-  );
-
-  create index if not exists idx_account_offers_category_sort
-    on public.account_offers (category, sort_order, created_at desc);
-
-  create index if not exists idx_free_resources_kind_format
-    on public.free_resources (kind, format, created_at desc);
-
-  alter table public.account_offers enable row level security;
-  alter table public.free_resources enable row level security;
-
-  drop policy if exists "Public read account_offers" on public.account_offers;
-  create policy "Public read account_offers"
-    on public.account_offers for select to anon, authenticated using (true);
-
-  drop policy if exists "Public read free_resources" on public.free_resources;
-  create policy "Public read free_resources"
-    on public.free_resources for select to anon, authenticated using (true);
-END $$;`;
+async function adminFetch(path: string, init?: RequestInit) {
+  const response = await fetch(path, {
+    ...init,
+    mode: 'same-origin',
+    credentials: 'same-origin',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20000),
+  });
+  if (response.status === 401 && path !== '/api/admin/login') {
+    // Discard forms, cached route data and outstanding work together.
+    window.location.replace('/admin');
+    throw new Error('Session ended');
+  }
+  return response;
+}
 
 interface AdminDashboardClientProps {
   initialAuthConfigured: boolean;
   initialAuthenticated: boolean;
+  schemaSql?: string;
+  uploadOrigin?: string;
   initialHealth: CatalogHealth;
   initialAccounts: AccountOffer[];
   initialResources: FreeResource[];
@@ -138,12 +109,40 @@ interface Notice {
 export function AdminDashboardClient({
   initialAuthConfigured,
   initialAuthenticated,
+  schemaSql,
+  uploadOrigin,
   initialHealth,
   initialAccounts,
   initialResources,
 }: AdminDashboardClientProps) {
   const [authConfigured, setAuthConfigured] = useState(initialAuthConfigured);
-  const [authenticated, setAuthenticated] = useState(initialAuthenticated);
+  const authenticated = initialAuthenticated;
+  const [sessionEnded, setSessionEnded] = useState(false);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    const recheck = async () => {
+      if (document.hidden) return;
+      try {
+        const response = await adminFetch('/api/admin/session');
+        if (response.ok && !(await response.json()).data?.authenticated) {
+          setSessionEnded(true);
+          window.location.replace('/admin');
+        }
+      } catch {
+        // An offline tab can retry on the next focus.
+      }
+    };
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) void recheck();
+    };
+    window.addEventListener('pageshow', restored);
+    document.addEventListener('visibilitychange', recheck);
+    return () => {
+      window.removeEventListener('pageshow', restored);
+      document.removeEventListener('visibilitychange', recheck);
+    };
+  }, [authenticated]);
   const [health, setHealth] = useState<CatalogHealth>(initialHealth);
   const [accounts, setAccounts] = useState<AccountOffer[]>(initialAccounts);
   const [resources, setResources] = useState<FreeResource[]>(initialResources);
@@ -158,7 +157,9 @@ export function AdminDashboardClient({
   const [busy, setBusy] = useState(false);
 
   // Login form state
-  const [passcode, setPasscode] = useState('');
+  const passwordInput = useRef<HTMLInputElement>(null);
+  const loginLock = useRef(false);
+  const writeLock = useRef(false);
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
 
@@ -182,6 +183,7 @@ export function AdminDashboardClient({
   const [resHighlightsText, setResHighlightsText] = useState('');
   const [resSnippetTitle, setResSnippetTitle] = useState('');
   const [resSnippet, setResSnippet] = useState('');
+  const uploadLock = useRef(false);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [dragOverFile, setDragOverFile] = useState(false);
@@ -350,46 +352,73 @@ export function AdminDashboardClient({
   };
 
   const handleLocalFileUpload = async (file: File) => {
-    if (uploadingFile) return;
-    if (file.size > 50 * 1024 * 1024) {
-      setNotice({ type: 'error', text: 'File vượt quá giới hạn 50MB của gói Free Supabase Storage.' });
+    if (busy || writeLock.current || uploadLock.current) return;
+    const metadata = {
+      fileName: file.name,
+      fileSize: file.size,
+      contentType: file.type || 'application/octet-stream',
+    };
+    const parsed = uploadRequestSchema.safeParse(metadata);
+    const error = parsed.success ? checkUploadType(parsed.data)?.message : parsed.error.issues[0]?.message;
+    if (!parsed.success || error) {
+      setNotice({ type: 'error', text: error ?? 'Thông tin file không hợp lệ.' });
       play('error');
       return;
     }
 
+    uploadLock.current = true;
     setUploadingFile(true);
     setNotice(null);
 
     try {
-      const signRes = await fetch('/api/admin/upload', {
+      if (!(await matchesFileHeader(file, parsed.data.ext))) {
+        setNotice({ type: 'error', text: 'Nội dung file không khớp với định dạng đã chọn.' });
+        play('error');
+        return;
+      }
+      const signRes = await adminFetch('/api/admin/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileName: file.name,
-          fileSize: file.size,
-          contentType: file.type || 'application/octet-stream',
-        }),
+        body: JSON.stringify(metadata),
       });
       const signJson = (await signRes.json()) as {
         ok: boolean;
-        data?: { signedUrl: string; publicUrl: string; ext: string };
+        data?: { signedUrl: string; publicUrl: string; path: string; ext: string };
         error?: { message?: string };
       };
       if (!signRes.ok || !signJson.ok || !signJson.data) {
         setNotice({
           type: 'error',
-          text: signJson.error?.message ?? 'Không thể tạo liên kết tải lên.',
+          text: signRes.status === 429 ? 'Bạn tải lên quá nhanh. Hãy thử lại sau.' : 'Không thể tạo liên kết tải lên.',
         });
         play('error');
         return;
       }
 
-      const uploadRes = await fetch(signJson.data.signedUrl, {
+      const { signedUrl, publicUrl, path, ext } = signJson.data;
+      if (!uploadOrigin || !isSafeExternalUrl(signedUrl) || !isSafeExternalUrl(publicUrl)
+        || ext !== parsed.data.ext || !/^[a-z0-9-]+\.[a-z0-9]+$/.test(path)
+        || !path.endsWith('.' + ext)) {
+        throw new Error('Invalid upload destination');
+      }
+      const destination = new URL(signedUrl);
+      const publicFile = new URL(publicUrl);
+      if (destination.origin !== uploadOrigin || publicFile.origin !== uploadOrigin
+        || destination.pathname !== '/storage/v1/object/upload/sign/resources/' + path
+        || publicFile.pathname !== '/storage/v1/object/public/resources/' + path
+        || !destination.searchParams.get('token') || publicFile.search || publicFile.hash) {
+        throw new Error('Invalid storage path');
+      }
+      const uploadRes = await fetch(destination, {
+        redirect: 'error',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
         method: 'PUT',
         headers: {
           'Content-Type': file.type || 'application/octet-stream',
         },
         body: file,
+        signal: AbortSignal.timeout(120000),
       });
       if (!uploadRes.ok) {
         setNotice({
@@ -429,6 +458,7 @@ export function AdminDashboardClient({
       setNotice({ type: 'error', text: 'Lỗi mạng khi tải file lên. Vui lòng thử lại.' });
       play('error');
     } finally {
+      uploadLock.current = false;
       setUploadingFile(false);
     }
   };
@@ -472,9 +502,9 @@ export function AdminDashboardClient({
     setBusy(true);
     try {
       const [sessionRes, accRes, resRes] = await Promise.all([
-        fetch('/api/admin/session', { cache: 'no-store' }),
-        fetch('/api/admin/accounts', { cache: 'no-store' }),
-        fetch('/api/admin/resources', { cache: 'no-store' }),
+        adminFetch('/api/admin/session', { cache: 'no-store' }),
+        adminFetch('/api/admin/accounts', { cache: 'no-store' }),
+        adminFetch('/api/admin/resources', { cache: 'no-store' }),
       ]);
       const sessionJson = (await sessionRes.json()) as {
         ok: boolean;
@@ -482,7 +512,11 @@ export function AdminDashboardClient({
       };
       if (sessionJson.ok && sessionJson.data) {
         setAuthConfigured(sessionJson.data.authConfigured);
-        setAuthenticated(sessionJson.data.authenticated);
+        if (!sessionJson.data.authenticated) {
+          setSessionEnded(true);
+          window.location.replace('/admin');
+          return;
+        }
         setHealth(sessionJson.data.supabase);
       }
       if (accRes.ok) {
@@ -504,54 +538,64 @@ export function AdminDashboardClient({
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!passcode.trim() || loginBusy) return;
+    const input = passwordInput.current;
+    if (!input || !input.value.trim() || loginLock.current) return;
+    loginLock.current = true;
     setLoginBusy(true);
     setLoginError('');
+    const body = JSON.stringify({ passcode: input.value.trim() });
+    input.value = '';
     try {
-      const res = await fetch('/api/admin/login', {
+      const res = await adminFetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode: passcode.trim() }),
+        body,
       });
-      const json = (await res.json()) as { ok: boolean; error?: { message?: string } };
-      if (!res.ok || !json.ok) {
-        setLoginError(json.error?.message ?? 'Đăng nhập không thành công.');
-        play('error');
+      if (res.ok && (await res.json()).data?.authenticated) {
+        play('success');
+        window.location.replace('/admin');
         return;
       }
-      setPasscode('');
-      setAuthenticated(true);
-      play('success');
-      await refreshAdminData();
-    } catch {
-      setLoginError('Lỗi kết nối mạng.');
+      setLoginError(res.status === 429 ? 'Bạn thử quá nhiều lần. Hãy đợi ít phút.' : 'Đăng nhập không thành công.');
       play('error');
-    } finally {
-      setLoginBusy(false);
+    } catch {
+      setLoginError('Không thể kết nối. Vui lòng thử lại.');
+      play('error');
     }
+    loginLock.current = false;
+    setLoginBusy(false);
   };
 
   const handleLogout = async () => {
-    await fetch('/api/admin/logout', { method: 'POST' });
-    setAuthenticated(false);
-    setAccounts([]);
-    setResources([]);
-    setNotice(null);
-    play('click');
+    if (writeLock.current || uploadLock.current) return;
+    writeLock.current = true;
+    setBusy(true);
+    try {
+      const res = await adminFetch('/api/admin/logout', { method: 'POST' });
+      if (!res.ok || (await res.json()).data?.authenticated !== false) throw new Error('Logout failed');
+      setSessionEnded(true);
+      window.location.replace('/admin');
+    } catch {
+      setNotice({ type: 'error', text: 'Chưa đăng xuất được. Kiểm tra kết nối và thử lại.' });
+      writeLock.current = false;
+      setBusy(false);
+    }
   };
 
   const handleSeedDatabase = async () => {
+    if (writeLock.current || uploadLock.current) return;
+    writeLock.current = true;
     setBusy(true);
     setNotice(null);
     try {
-      const res = await fetch('/api/admin/seed', { method: 'POST' });
+      const res = await adminFetch('/api/admin/seed', { method: 'POST' });
       const json = (await res.json()) as {
         ok: boolean;
         data?: { accountsSeeded: number; resourcesSeeded: number };
         error?: { message?: string };
       };
       if (!res.ok || !json.ok) {
-        setNotice({ type: 'error', text: json.error?.message ?? 'Không thể đồng bộ dữ liệu mẫu.' });
+        setNotice({ type: 'error', text: 'Không thể đồng bộ dữ liệu mẫu.' });
         play('error');
         return;
       }
@@ -565,17 +609,24 @@ export function AdminDashboardClient({
       setNotice({ type: 'error', text: 'Lỗi kết nối khi nạp dữ liệu mẫu.' });
       play('error');
     } finally {
+      writeLock.current = false;
       setBusy(false);
     }
   };
 
   const handleAddResource = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resTitle.trim() || !resSummary.trim() || busy) return;
+    if (!resTitle.trim() || !resSummary.trim() || busy || uploadLock.current) return;
+    if ([resExternalUrl, resDownloadUrl].some((url) => url.trim() && !isSafeExternalUrl(url.trim()))) {
+      setNotice({ type: 'error', text: 'Hãy nhập đường dẫn HTTPS hợp lệ.' });
+      return;
+    }
+    if (writeLock.current || uploadLock.current) return;
+    writeLock.current = true;
     setBusy(true);
     setNotice(null);
     try {
-      const res = await fetch('/api/admin/resources', {
+      const res = await adminFetch('/api/admin/resources', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -603,7 +654,7 @@ export function AdminDashboardClient({
         error?: { message?: string };
       };
       if (!res.ok || !json.ok || !json.data) {
-        setNotice({ type: 'error', text: json.error?.message ?? 'Không thể lưu tài nguyên.' });
+        setNotice({ type: 'error', text: 'Không thể lưu tài nguyên.' });
         play('error');
         return;
       }
@@ -621,20 +672,23 @@ export function AdminDashboardClient({
       setNotice({ type: 'error', text: 'Lỗi mạng khi lưu tài nguyên.' });
       play('error');
     } finally {
+      writeLock.current = false;
       setBusy(false);
     }
   };
 
   const handleDeleteResource = async (item: FreeResource) => {
+    if (writeLock.current || uploadLock.current) return;
+    writeLock.current = true;
     setBusy(true);
     setNotice(null);
     try {
-      const res = await fetch(`/api/admin/resources?id=${encodeURIComponent(item.id)}`, {
+      const res = await adminFetch(`/api/admin/resources?id=${encodeURIComponent(item.id)}`, {
         method: 'DELETE',
       });
       const json = (await res.json()) as { ok: boolean; error?: { message?: string } };
       if (!res.ok || !json.ok) {
-        setNotice({ type: 'error', text: json.error?.message ?? 'Không thể xóa tài nguyên.' });
+        setNotice({ type: 'error', text: 'Không thể xóa tài nguyên.' });
         play('error');
         return;
       }
@@ -646,6 +700,7 @@ export function AdminDashboardClient({
       setNotice({ type: 'error', text: 'Lỗi mạng khi xóa tài nguyên.' });
       play('error');
     } finally {
+      writeLock.current = false;
       setBusy(false);
     }
   };
@@ -653,10 +708,12 @@ export function AdminDashboardClient({
   const handleAddAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!accTitle.trim() || !accSummary.trim() || busy) return;
+    if (writeLock.current || uploadLock.current) return;
+    writeLock.current = true;
     setBusy(true);
     setNotice(null);
     try {
-      const res = await fetch('/api/admin/accounts', {
+      const res = await adminFetch('/api/admin/accounts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -677,7 +734,7 @@ export function AdminDashboardClient({
         error?: { message?: string };
       };
       if (!res.ok || !json.ok || !json.data) {
-        setNotice({ type: 'error', text: json.error?.message ?? 'Không thể lưu tài khoản.' });
+        setNotice({ type: 'error', text: 'Không thể lưu tài khoản.' });
         play('error');
         return;
       }
@@ -695,20 +752,23 @@ export function AdminDashboardClient({
       setNotice({ type: 'error', text: 'Lỗi mạng khi lưu tài khoản.' });
       play('error');
     } finally {
+      writeLock.current = false;
       setBusy(false);
     }
   };
 
   const handleDeleteAccount = async (item: AccountOffer) => {
+    if (writeLock.current || uploadLock.current) return;
+    writeLock.current = true;
     setBusy(true);
     setNotice(null);
     try {
-      const res = await fetch(`/api/admin/accounts?id=${encodeURIComponent(item.id)}`, {
+      const res = await adminFetch(`/api/admin/accounts?id=${encodeURIComponent(item.id)}`, {
         method: 'DELETE',
       });
       const json = (await res.json()) as { ok: boolean; error?: { message?: string } };
       if (!res.ok || !json.ok) {
-        setNotice({ type: 'error', text: json.error?.message ?? 'Không thể xóa tài khoản.' });
+        setNotice({ type: 'error', text: 'Không thể xóa tài khoản.' });
         play('error');
         return;
       }
@@ -720,6 +780,7 @@ export function AdminDashboardClient({
       setNotice({ type: 'error', text: 'Lỗi mạng khi xóa tài khoản.' });
       play('error');
     } finally {
+      writeLock.current = false;
       setBusy(false);
     }
   };
@@ -736,15 +797,20 @@ export function AdminDashboardClient({
   };
 
   const handleDownloadJson = (filename: string, data: unknown) => {
+    const safeName =
+      filename.replace(/[^a-z0-9._-]/gi, '-').replace(/^\.+/, '').slice(0, 100) || 'export.json';
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename;
+    a.rel = 'noopener noreferrer';
+    a.download = safeName;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     play('success');
   };
+
+  if (sessionEnded) return null;
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-6xl px-4 pb-20 pt-6 sm:px-8 sm:pt-8">
@@ -769,7 +835,7 @@ export function AdminDashboardClient({
                       : 'border-white/20 bg-white/[0.06] text-ink-secondary'
                 )}
               >
-                {health.supabaseConfigured && tablesReady
+                {!authenticated ? 'Đăng nhập' : health.supabaseConfigured && tablesReady
                   ? 'Supabase: Đã nối'
                   : health.supabaseConfigured
                     ? 'Supabase: Chưa tạo bảng'
@@ -780,7 +846,7 @@ export function AdminDashboardClient({
               {tablesReady && authenticated && (
                 <>{resources.length} tài nguyên · {accounts.length} loại tài khoản</>
               )}
-              {health.supabaseConfigured && !tablesReady && 'Chạy SQL khởi tạo để tạo hai bảng dữ liệu.'}
+              {authenticated && health.supabaseConfigured && !tablesReady && 'Chạy SQL khởi tạo để tạo hai bảng dữ liệu.'}
             </p>
           </div>
         </div>
@@ -810,6 +876,7 @@ export function AdminDashboardClient({
           {authenticated && (
             <button
               type="button"
+              disabled={busy || uploadingFile}
               onClick={() => void handleLogout()}
               className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/10 px-3.5 text-xs font-medium text-rose-200 transition-colors hover:bg-rose-500/20"
             >
@@ -869,15 +936,10 @@ export function AdminDashboardClient({
 
               {!authConfigured ? (
                 <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-100">
-                  Chưa đặt biến môi trường{' '}
-                  <code className="font-mono font-semibold">ADMIN_PASSCODE</code> (tối thiểu 6 ký
-                  tự) trên Vercel. Hãy vào{' '}
-                  <strong>Vercel → Settings → Environment Variables</strong>, thêm{' '}
-                  <code className="font-mono">ADMIN_PASSCODE</code> rồi Redeploy để mở khóa đăng
-                  nhập.
+                  Đăng nhập quản trị hiện chưa khả dụng.
                 </div>
               ) : (
-                <form onSubmit={(e) => void handleLogin(e)} className="space-y-4">
+                <form method="post" action="/api/admin/login" onSubmit={(e) => void handleLogin(e)} className="space-y-4">
                   <div className="space-y-1.5">
                     <label
                       htmlFor="admin-passcode"
@@ -890,12 +952,11 @@ export function AdminDashboardClient({
                       type="password"
                       required
                       autoComplete="current-password"
-                      value={passcode}
-                      onChange={(e) => {
-                        setPasscode(e.target.value);
-                        setLoginError('');
-                      }}
-                      placeholder="Nhập ADMIN_PASSCODE..."
+                      ref={passwordInput}
+                      maxLength={128}
+                      disabled={loginBusy}
+                      onChange={() => setLoginError('')}
+                      placeholder="Nhập mật khẩu quản trị"
                       className="min-h-[46px] w-full rounded-xl border border-white/15 bg-white/[0.04] px-3.5 text-sm text-ink-primary placeholder:text-ink-muted focus:border-skyaccent/70 focus:outline-none"
                     />
                   </div>
@@ -922,34 +983,6 @@ export function AdminDashboardClient({
                   </button>
                 </form>
               )}
-            </div>
-
-            <div className="liquid-glass rounded-[22px] p-5 sm:p-6">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-base font-semibold text-ink-primary">
-                  SQL khởi tạo bảng Supabase (chạy 1 lần)
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyText('sql-schema-guest', SUPABASE_SCHEMA_SQL)}
-                  className="inline-flex min-h-[44px] md:min-h-[38px] items-center gap-2 rounded-full bg-skyaccent px-4 text-xs font-semibold text-[#09090b]"
-                >
-                  {copiedKey === 'sql-schema-guest' ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Đã sao chép SQL</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Sao chép SQL</span>
-                    </>
-                  )}
-                </button>
-              </div>
-              <pre className="max-h-72 overflow-auto rounded-2xl border border-white/12 bg-[#0c0d10] p-4 font-mono text-xs leading-relaxed text-ink-primary/90">
-                <code>{SUPABASE_SCHEMA_SQL}</code>
-              </pre>
             </div>
           </div>
         ) : (
@@ -978,7 +1011,7 @@ export function AdminDashboardClient({
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || uploadingFile}
                       onClick={() => void refreshAdminData()}
                       className="inline-flex min-h-[44px] md:min-h-[34px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-[11px] font-medium text-ink-primary hover:border-skyaccent-soft/40 disabled:opacity-50"
                     >
@@ -988,7 +1021,7 @@ export function AdminDashboardClient({
                     {tablesReady && (
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={busy || uploadingFile}
                         onClick={() => void handleSeedDatabase()}
                         className="inline-flex min-h-[44px] md:min-h-[34px] items-center gap-1 rounded-full border border-skyaccent-soft/40 bg-skyaccent/15 px-2.5 text-[11px] font-semibold text-skyaccent-soft hover:bg-skyaccent hover:text-[#09090b] disabled:opacity-50"
                       >
@@ -1158,6 +1191,7 @@ export function AdminDashboardClient({
                     {editingResId && (
                       <button
                         type="button"
+                        disabled={uploadingFile}
                         onClick={resetResourceForm}
                         className="inline-flex min-h-[44px] md:min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs text-ink-secondary hover:text-ink-primary"
                       >
@@ -1291,7 +1325,7 @@ export function AdminDashboardClient({
                       <input
                         id="res-file-upload"
                         type="file"
-                        accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.apk,.exe,.zip,.rar,.7z"
+                        accept={uploadAccept}
                         disabled={uploadingFile || busy}
                         onChange={(e) => {
                           const picked = e.target.files?.[0];
@@ -1339,6 +1373,7 @@ export function AdminDashboardClient({
                       <input
                         id="res-external"
                         type="url"
+                        maxLength={500}
                         value={resExternalUrl}
                         onChange={(e) => setResExternalUrl(e.target.value)}
                         placeholder="https://..."
@@ -1353,6 +1388,7 @@ export function AdminDashboardClient({
                       <input
                         id="res-download"
                         type="url"
+                        maxLength={500}
                         value={resDownloadUrl}
                         onChange={(e) => setResDownloadUrl(e.target.value)}
                         placeholder="https://drive.google.com/..."
@@ -1422,7 +1458,7 @@ export function AdminDashboardClient({
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <button
                       type="submit"
-                      disabled={busy || !tablesReady}
+                      disabled={busy || uploadingFile || !tablesReady}
                       className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-skyaccent px-5 text-xs font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft disabled:opacity-50"
                     >
                       {busy ? (
@@ -1555,7 +1591,7 @@ export function AdminDashboardClient({
                             <div className="flex shrink-0 items-center gap-1">
                               <button
                                 type="button"
-                                disabled={busy}
+                                disabled={busy || uploadingFile}
                                 onClick={() => startEditResource(item)}
                                 aria-label={`Sửa ${item.title}`}
                                 className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-white/10 hover:text-skyaccent-soft disabled:opacity-40"
@@ -1564,7 +1600,7 @@ export function AdminDashboardClient({
                               </button>
                               <button
                                 type="button"
-                                disabled={busy}
+                                disabled={busy || uploadingFile}
                                 onClick={() => void handleDeleteResource(item)}
                                 aria-label={`Xóa ${item.title}`}
                                 className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
@@ -1727,7 +1763,7 @@ export function AdminDashboardClient({
 
                   <button
                     type="submit"
-                    disabled={busy || !tablesReady}
+                    disabled={busy || uploadingFile || !tablesReady}
                     className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-skyaccent px-5 text-xs font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft disabled:opacity-50"
                   >
                     {busy ? (
@@ -1748,7 +1784,7 @@ export function AdminDashboardClient({
                       <div className="mb-4 flex items-start justify-between gap-3">
                         <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] p-2.5">
                           <Image
-                            src={accountPreview.logo}
+                            src={catalogLogo(accountPreview.logo)}
                             alt={accountPreview.title}
                             width={26}
                             height={26}
@@ -1838,7 +1874,7 @@ export function AdminDashboardClient({
                           >
                             <div className="flex min-w-0 items-center gap-3">
                               <Image
-                                src={item.logo}
+                                src={catalogLogo(item.logo)}
                                 alt={item.title}
                                 width={20}
                                 height={20}
@@ -1856,7 +1892,7 @@ export function AdminDashboardClient({
                             <div className="flex shrink-0 items-center gap-1">
                               <button
                                 type="button"
-                                disabled={busy}
+                                disabled={busy || uploadingFile}
                                 onClick={() => startEditAccount(item)}
                                 aria-label={`Sửa ${item.title}`}
                                 className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-white/10 hover:text-skyaccent-soft disabled:opacity-40"
@@ -1865,7 +1901,7 @@ export function AdminDashboardClient({
                               </button>
                               <button
                                 type="button"
-                                disabled={busy}
+                                disabled={busy || uploadingFile}
                                 onClick={() => void handleDeleteAccount(item)}
                                 aria-label={`Xóa ${item.title}`}
                                 className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
@@ -1896,7 +1932,7 @@ export function AdminDashboardClient({
                   </div>
                   <button
                     type="button"
-                    onClick={() => void handleCopyText('sql-schema', SUPABASE_SCHEMA_SQL)}
+                    onClick={() => void handleCopyText('sql-schema', schemaSql ?? '')}
                     className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-2 rounded-full bg-skyaccent px-4 text-xs font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft"
                   >
                     {copiedKey === 'sql-schema' ? (
@@ -1913,7 +1949,7 @@ export function AdminDashboardClient({
                   </button>
                 </div>
                 <pre className="overflow-x-auto rounded-2xl border border-white/12 bg-[#0c0d10] p-4 font-mono text-xs leading-relaxed text-ink-primary/95">
-                  <code>{SUPABASE_SCHEMA_SQL}</code>
+                  <code>{schemaSql ?? ''}</code>
                 </pre>
               </div>
             )}

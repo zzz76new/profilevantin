@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     { authenticated: false },
     { headers: { 'Cache-Control': 'no-store', 'X-Request-Id': requestId } }
   );
-  clearAdminSessionCookie(res);
+  clearAdminSessionCookie(res, req);
   return res;
 }
 

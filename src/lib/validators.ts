@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { RESOURCE_FORMATS } from '@/data/catalog';
+import { isSafeExternalUrl } from '@/lib/urls';
+import { isCatalogLogo, RESOURCE_FORMATS } from '@/data/catalog';
 
 /**
  * Loại bỏ ký tự điều khiển ASCII nguy hiểm để chặn CRLF / header injection.
@@ -98,16 +99,6 @@ export const adminLoginSchema = z.object({
     .max(128, 'Mật khẩu quá dài.'),
 });
 
-export function isSafeExternalUrl(value: string | null | undefined): value is string {
-  if (!value || !/^https:\/\/[^/]/i.test(value) || /[\\\s\x00-\x1f\x7f]/.test(value)) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
-
 const safeHttpsUrlSchema = z
   .string()
   .trim()
@@ -118,7 +109,7 @@ const safeLogoSchema = z
   .string()
   .trim()
   .max(300)
-  .refine((val) => /^\/logos\/[a-z0-9-]+\.svg$/.test(val), 'Logo phải chọn từ danh sách /logos/*.svg có sẵn.');
+  .refine(isCatalogLogo, 'Logo phải chọn từ danh sách /logos/*.svg có sẵn.');
 
 export const freeResourceInputSchema = z.object({
   id: slugSchema.optional(),

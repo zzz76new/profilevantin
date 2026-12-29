@@ -1,5 +1,7 @@
 'use client';
 
+import { safeLink } from '@/lib/urls';
+
 import { ModalLayer } from '@/components/ui/ModalLayer';
 
 import { useEffect, useState } from 'react';
@@ -64,12 +66,16 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${resource.slug}.${ext}`;
+    a.rel = 'noopener noreferrer';
+    const slug = resource.slug.replace(/[^a-z0-9_-]/gi, '-').slice(0, 90) || 'resource';
+    a.download = `${slug}.${ext}`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     play('success');
   };
 
+  const download = safeLink(resource?.downloadUrl);
+  const external = safeLink(resource?.externalUrl);
   const formatMeta = resource ? RESOURCE_FORMAT_META[resource.format] : null;
 
   return (
@@ -222,9 +228,9 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
 
               <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  {resource.downloadUrl && (
+                  {download && (
                     <a
-                      href={resource.downloadUrl}
+                      href={download}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => play('click')}
@@ -235,9 +241,9 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
                     </a>
                   )}
 
-                  {resource.externalUrl && (
+                  {external && (
                     <a
-                      href={resource.externalUrl}
+                      href={external}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => play('click')}
@@ -248,7 +254,7 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
                     </a>
                   )}
 
-                  {!resource.downloadUrl && !resource.externalUrl && (
+                  {!download && !external && (
                     <span className="text-xs text-ink-secondary">
                       Cập nhật {resource.updatedAt} · Miễn phí
                     </span>

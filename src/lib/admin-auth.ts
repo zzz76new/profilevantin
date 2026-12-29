@@ -46,7 +46,7 @@ export function createAdminSessionToken(): string {
 
 export function verifyAdminSessionToken(token: string | undefined | null): boolean {
   const configured = getServerEnv().ADMIN_PASSCODE;
-  if (!configured || !token) return false;
+  if (!configured || !token || token.length > 512) return false;
 
   const dotIdx = token.indexOf('.');
   if (dotIdx <= 0 || dotIdx !== token.lastIndexOf('.')) return false;
@@ -99,10 +99,16 @@ export function setAdminSessionCookie(res: NextResponse, req: NextRequest): void
   });
 }
 
-export function clearAdminSessionCookie(res: NextResponse): void {
+export function clearAdminSessionCookie(res: NextResponse, req?: NextRequest): void {
+  const isLocal = req ? ['localhost', '127.0.0.1', '[::1]'].includes(req.nextUrl.hostname) : false;
+  const isHttps = req
+    ? req.headers.get('x-forwarded-proto') === 'https' || req.nextUrl.protocol === 'https:'
+    : process.env.NODE_ENV === 'production';
+
   res.cookies.set(ADMIN_SESSION_COOKIE, '', {
     httpOnly: true,
     sameSite: 'strict',
+    secure: isHttps || !isLocal,
     path: '/',
     maxAge: 0,
   });

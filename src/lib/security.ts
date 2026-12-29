@@ -29,10 +29,12 @@ export function isSameOriginRequest(req: NextRequest): boolean {
   const site = req.headers.get('sec-fetch-site');
   if (site && site !== 'same-origin') return false;
 
-  const source = req.headers.get('origin') ?? req.headers.get('referer');
+  const origin = req.headers.get('origin');
+  const source = origin ?? req.headers.get('referer');
   if (source === null) return site === 'same-origin';
   try {
     const url = new URL(source);
+    if (origin && url.origin !== origin) return false;
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return false;
     const host = req.headers.get('host')?.toLowerCase();
     if (url.host !== host) return false;

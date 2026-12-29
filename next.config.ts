@@ -15,19 +15,23 @@ const securityHeaders = [
   },
   {
     key: 'Referrer-Policy',
-    value: 'strict-origin-when-cross-origin',
+    value: 'no-referrer',
   },
   {
     key: 'Permissions-Policy',
-    value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+    value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=()',
   },
   {
     key: 'Cross-Origin-Opener-Policy',
     value: 'same-origin',
   },
   {
+    key: 'Cross-Origin-Resource-Policy',
+    value: 'same-origin',
+  },
+  {
     key: 'X-DNS-Prefetch-Control',
-    value: 'on',
+    value: 'off',
   },
 ];
 
@@ -43,16 +47,6 @@ const nextConfig: NextConfig = {
       {
         source: '/(.*)',
         headers: securityHeaders,
-      },
-      {
-        source: '/api/(.*)',
-        headers: [
-          ...securityHeaders,
-          {
-            key: 'X-Robots-Tag',
-            value: 'noindex, nofollow',
-          },
-        ],
       },
     ];
   },

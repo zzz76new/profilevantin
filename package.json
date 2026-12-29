@@ -25,6 +25,11 @@
     "three": "^0.188.0",
     "zod": "^4.6.7"
   },
+  "overrides": {
+    "next": {
+      "postcss": "$postcss"
+    }
+  },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

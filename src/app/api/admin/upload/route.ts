@@ -10,35 +10,12 @@ import { isAdminAuthConfigured, isAdminRequestAuthenticated } from '@/lib/admin-
 import { getSupabaseAdminClient, isSupabaseAdminConfigured } from '@/lib/supabase-admin';
 import { isJsonContentType, isSameOriginRequest, readBoundedJson } from '@/lib/security';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { z } from 'zod';
+import { bucketMimeTypes, checkUploadType, MAX_UPLOAD_BYTES, uploadRequestSchema } from '@/lib/upload';
 
 export const dynamic = 'force-dynamic';
 
 const BUCKET_NAME = 'resources';
-const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50MB (khớp giới hạn gói Free Supabase Storage)
-
-const MIME_TYPES: Record<string, string[]> = {
-  pdf: ['application/pdf'],
-  doc: ['application/msword'],
-  docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
-  ppt: ['application/vnd.ms-powerpoint'],
-  pptx: ['application/vnd.openxmlformats-officedocument.presentationml.presentation'],
-  txt: ['text/plain'],
-  md: ['text/markdown', 'text/plain', 'text/x-markdown'],
-  apk: ['application/vnd.android.package-archive', 'application/zip'],
-  exe: ['application/x-msdownload', 'application/x-msdos-program', 'application/vnd.microsoft.portable-executable', 'application/x-ms-application'],
-  zip: ['application/zip', 'application/x-zip-compressed'],
-  rar: ['application/vnd.rar', 'application/x-rar-compressed', 'application/x-rar'],
-  '7z': ['application/x-7z-compressed'],
-};
-
-const uploadRequestSchema = z.object({
-  fileName: z.string().trim().min(1).max(180)
-    .refine((name) => !/[\\/:\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]|\.\.|\.svgz?\./i.test(name),
-      'Tên file không hợp lệ.'),
-  fileSize: z.number().int().positive().max(MAX_UPLOAD_BYTES, 'File tối đa 50MB.'),
-  contentType: z.string().trim().toLowerCase().max(120).optional().default('application/octet-stream'),
-});
+let bucketHardened = false;
 
 function sanitizeBaseName(name: string): string {
   return name
@@ -63,9 +40,20 @@ async function ensureResourcesBucket() {
     const { error: createError } = await admin.storage.createBucket(BUCKET_NAME, {
       public: true,
       fileSizeLimit: MAX_UPLOAD_BYTES,
+      allowedMimeTypes: bucketMimeTypes,
     });
     if (createError && !createError.message.toLowerCase().includes('already exists')) {
       throw createError;
+    }
+    bucketHardened = true;
+  } else if (!bucketHardened) {
+    const { error: updateError } = await admin.storage.updateBucket(BUCKET_NAME, {
+      public: true,
+      fileSizeLimit: MAX_UPLOAD_BYTES,
+      allowedMimeTypes: bucketMimeTypes,
+    });
+    if (!updateError) {
+      bucketHardened = true;
     }
   }
   return admin;
@@ -83,7 +71,7 @@ export async function POST(req: NextRequest) {
       });
     }
     if (!isAdminAuthConfigured()) {
-      return apiError(503, 'ADMIN_AUTH_UNAVAILABLE', 'Chưa cấu hình ADMIN_PASSCODE.', {
+      return apiError(503, 'ADMIN_AUTH_UNAVAILABLE', 'Đăng nhập quản trị hiện chưa khả dụng.', {
         requestId,
       });
     }
@@ -91,7 +79,7 @@ export async function POST(req: NextRequest) {
       return apiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập quản trị trước.', { requestId });
     }
     if (!isSupabaseAdminConfigured()) {
-      return apiError(503, 'SUPABASE_NOT_CONFIGURED', 'Chưa cấu hình Supabase trên máy chủ.', {
+      return apiError(503, 'SUPABASE_NOT_CONFIGURED', 'Dịch vụ lưu trữ tệp hiện chưa khả dụng.', {
         requestId,
       });
     }
@@ -107,25 +95,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const rawName = parsed.data.fileName;
-    const dotIdx = rawName.lastIndexOf('.');
-    const ext = dotIdx > 0 ? rawName.slice(dotIdx + 1).toLowerCase() : '';
-    const baseName = dotIdx > 0 ? rawName.slice(0, dotIdx) : rawName;
-
-    const allowedTypes = Object.hasOwn(MIME_TYPES, ext) ? MIME_TYPES[ext] : undefined;
-    if (!allowedTypes) {
-      return apiError(
-        400,
-        'UNSUPPORTED_FILE_TYPE',
-        'Định dạng chưa hỗ trợ. Chấp nhận: PDF, DOC, DOCX, PPT, PPTX, TXT, MD, APK, EXE, ZIP, RAR, 7Z.',
-        { requestId }
-      );
+    const typeError = checkUploadType(parsed.data);
+    if (typeError) {
+      return apiError(typeError.status, typeError.code, typeError.message, { requestId });
     }
-
-    const { contentType } = parsed.data;
-    if (contentType !== 'application/octet-stream' && !allowedTypes.includes(contentType)) {
-      return apiError(415, 'MIME_MISMATCH', 'Loại nội dung không khớp với đuôi file.', { requestId });
-    }
+    const { baseName, ext } = parsed.data;
 
     // One shared admin account. Limit signing even when the client changes IP.
     const rate = await checkRateLimit('admin-upload', 'resources', { limit: 20, windowMs: 60_000 });

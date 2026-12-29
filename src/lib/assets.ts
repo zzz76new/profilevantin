@@ -1,3 +1,4 @@
+import { safeLink } from '@/lib/urls';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -10,7 +11,7 @@ const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
  * đảm bảo 0 lỗi HTTP 404 trong Console/Network.
  */
 export function resolvePublicAsset(webPath: string): string | null {
-  if (!webPath || !webPath.startsWith('/') || webPath.includes('..') || webPath.includes('\\')) {
+  if (!safeLink(webPath) || !webPath.startsWith('/') || webPath.includes('..') || webPath.includes('\\')) {
     return null;
   }
 

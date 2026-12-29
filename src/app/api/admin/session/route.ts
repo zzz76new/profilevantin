@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   try {
     const authConfigured = isAdminAuthConfigured();
     const authenticated = authConfigured && isAdminRequestAuthenticated(req);
-    const health = await getCatalogHealth();
+    const health = await getCatalogHealth(authenticated);
 
     return apiOk(
       {

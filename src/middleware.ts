@@ -1,3 +1,4 @@
+import { storageOrigin } from '@/lib/urls';
 import { NextRequest, NextResponse } from 'next/server';
 
 function buildCsp(req: NextRequest, nonce: string): string {
@@ -10,14 +11,17 @@ function buildCsp(req: NextRequest, nonce: string): string {
     ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
     : `script-src 'self' 'nonce-${nonce}'`;
 
+  const storage = storageOrigin();
   const directives = [
     "default-src 'self'",
     scriptSrc,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
-    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
     "media-src 'self' blob:",
-    "connect-src 'self' https://*.supabase.co",
+    ["connect-src 'self'", storage].filter(Boolean).join(' '),
+    "script-src-attr 'none'",
+    "frame-src 'none'",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'none'",
@@ -39,7 +43,11 @@ export function middleware(req: NextRequest) {
       ? existingRequestId
       : crypto.randomUUID();
 
-  const csp = buildCsp(req, btoa(crypto.randomUUID()));
+  const path = req.nextUrl.pathname;
+  const lowerPath = path.toLowerCase();
+  const csp = lowerPath.endsWith('.svg') && /^\/(?:logos\/|tet\/|vt-die\.svg$)/.test(lowerPath)
+    ? "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; sandbox"
+    : buildCsp(req, btoa(crypto.randomUUID()));
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set('Content-Security-Policy', csp);
   requestHeaders.set('x-request-id', requestId);
@@ -50,21 +58,11 @@ export function middleware(req: NextRequest) {
 
   response.headers.set('X-Request-Id', requestId);
   response.headers.set('Content-Security-Policy', csp);
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('X-Frame-Options', 'DENY');
-  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.headers.set(
-    'Permissions-Policy',
-    'camera=(), microphone=(), geolocation=()'
-  );
-  response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-  response.headers.set(
-    'Strict-Transport-Security',
-    'max-age=63072000; includeSubDomains; preload'
-  );
-
-  if (req.nextUrl.pathname.startsWith('/api/')) {
+  if (/^\/(?:admin|api)(?:\/|$)/i.test(path)) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  if (/^\/(?:api\/)?admin(?:\/|$)/i.test(path)) {
+    response.headers.set('Cache-Control', 'private, no-store');
   }
 
   return response;

@@ -1,5 +1,7 @@
 'use client';
 
+import { safeLink } from '@/lib/urls';
+
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -103,7 +105,7 @@ export function ResourcesSection({
 
   const handleQuickCopy = async (e: React.MouseEvent, item: FreeResource) => {
     e.stopPropagation();
-    const content = item.snippet || item.externalUrl || item.downloadUrl || item.title;
+    const content = item.snippet || safeLink(item.externalUrl) || safeLink(item.downloadUrl) || item.title;
     try {
       await navigator.clipboard.writeText(content);
       setCopiedId(item.id);
@@ -288,6 +290,8 @@ export function ResourcesSection({
           {filtered.map((item) => {
             const FormatIcon = getFormatIcon(item.format);
             const meta = RESOURCE_FORMAT_META[item.format];
+            const download = safeLink(item.downloadUrl);
+            const external = safeLink(item.externalUrl);
             const isCopied = copiedId === item.id;
 
             return (
@@ -339,9 +343,9 @@ export function ResourcesSection({
                       </button>
 
                       <div className="relative z-10 flex items-center gap-2">
-                        {item.downloadUrl ? (
+                        {download ? (
                           <a
-                            href={item.downloadUrl}
+                            href={download}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => {
@@ -353,9 +357,9 @@ export function ResourcesSection({
                             <Download className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Tải về</span>
                           </a>
-                        ) : item.externalUrl && !item.snippet ? (
+                        ) : external && !item.snippet ? (
                           <a
-                            href={item.externalUrl}
+                            href={external}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => {

@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
       return apiError(403, 'FORBIDDEN_ORIGIN', 'Nguồn yêu cầu không hợp lệ.', { requestId });
     }
     if (!isAdminAuthConfigured()) {
-      return apiError(503, 'ADMIN_AUTH_UNAVAILABLE', 'Chưa cấu hình ADMIN_PASSCODE.', {
+      return apiError(503, 'ADMIN_AUTH_UNAVAILABLE', 'Đăng nhập quản trị hiện chưa khả dụng.', {
         requestId,
       });
     }
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       return apiError(
         503,
         'SUPABASE_NOT_CONFIGURED',
-        'Chưa cấu hình khóa Supabase trên máy chủ.',
+        'Dịch vụ cơ sở dữ liệu hiện chưa khả dụng.',
         { requestId }
       );
     }

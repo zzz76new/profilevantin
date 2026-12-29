@@ -1,6 +1,7 @@
-import { isSafeExternalUrl } from '@/lib/validators';
+import { isSafeExternalUrl } from '@/lib/urls';
 import {
   ACCOUNT_OFFERS,
+  catalogLogo,
   FREE_RESOURCES,
   type AccountCategory,
   type AccountOffer,
@@ -98,7 +99,7 @@ function mapRowToAccount(row: AccountOfferRow): AccountOffer {
   return {
     id: row.id,
     title: row.title,
-    logo: row.logo,
+    logo: catalogLogo(row.logo),
     category: row.category,
     categoryLabel: row.category_label || CATEGORY_LABELS[row.category],
     status: row.status,
@@ -134,13 +135,13 @@ export function getAccountLabels(category: AccountCategory, status: AccountStatu
   };
 }
 
-export async function getCatalogHealth(): Promise<CatalogHealth> {
+export async function getCatalogHealth(includeDetails = true): Promise<CatalogHealth> {
   const configured = isSupabaseConfigured();
   const adminConfigured = isSupabaseAdminConfigured();
 
-  if (!configured) {
+  if (!configured || !includeDetails) {
     return {
-      supabaseConfigured: false,
+      supabaseConfigured: configured,
       supabaseAdminConfigured: false,
       accountTableReady: false,
       resourceTableReady: false,

@@ -7,6 +7,7 @@ import { Send, Copy, Check, ArrowUpRight, Search, X } from 'lucide-react';
 import {
   TELEGRAM_STORE_CONTACT,
   buildTelegramOrderUrl,
+  catalogLogo,
   type AccountCategory,
   type AccountOffer,
 } from '@/data/catalog';
@@ -240,7 +241,7 @@ export function AccountStoreSection({
                   <div className="flex items-start justify-between gap-3">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] p-2.5">
                       <Image
-                        src={offer.logo}
+                        src={catalogLogo(offer.logo)}
                         alt={`Logo ${offer.title}`}
                         width={26}
                         height={26}

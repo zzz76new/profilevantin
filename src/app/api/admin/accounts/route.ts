@@ -26,7 +26,7 @@ function ensureAdminAccess(req: NextRequest, requestId: string) {
     return apiError(
       503,
       'ADMIN_AUTH_UNAVAILABLE',
-      'Chưa cấu hình ADMIN_PASSCODE trên máy chủ.',
+      'Đăng nhập quản trị hiện chưa khả dụng.',
       { requestId }
     );
   }
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
       return apiError(
         503,
         'SUPABASE_NOT_CONFIGURED',
-        'Chưa cấu hình SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY trên máy chủ.',
+        'Dịch vụ cơ sở dữ liệu hiện chưa khả dụng.',
         { requestId }
       );
     }
@@ -132,7 +132,7 @@ export async function DELETE(req: NextRequest) {
     if (authError) return authError;
 
     if (!isSupabaseAdminConfigured()) {
-      return apiError(503, 'SUPABASE_NOT_CONFIGURED', 'Chưa cấu hình khóa Supabase server.', {
+      return apiError(503, 'SUPABASE_NOT_CONFIGURED', 'Dịch vụ cơ sở dữ liệu hiện chưa khả dụng.', {
         requestId,
       });
     }

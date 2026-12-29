@@ -30,6 +30,28 @@ async function run() {
   check('Has X-Frame-Options DENY', homeRes.headers.get('x-frame-options') === 'DENY');
   check('Has X-Request-Id', Boolean(homeRes.headers.get('x-request-id')));
 
+  check('No cross-origin referrer', homeRes.headers.get('referrer-policy') === 'no-referrer');
+  check('Same-origin resources', homeRes.headers.get('cross-origin-resource-policy') === 'same-origin');
+  check('Same-origin opener', homeRes.headers.get('cross-origin-opener-policy') === 'same-origin');
+  check('Has strict Permissions-Policy', Boolean(homeRes.headers.get('permissions-policy')?.includes('camera=()')));
+  const policy = homeRes.headers.get('content-security-policy') ?? '';
+  check('No wildcard Storage host', !policy.includes('*.supabase.co'));
+  check('No inline event handlers', policy.includes("script-src-attr 'none'"));
+  for (const svgPath of ['/vt-die.svg', '/logos/telegram.svg', '/tet/lantern.svg']) {
+    const svg = await fetch(BASE + svgPath, { method: 'HEAD' });
+    check(`SVG ${svgPath} served with sandbox`, svg.ok && svg.headers.get('content-security-policy')?.includes('sandbox'));
+  }
+  for (const path of ['/admin', '/api/admin/session', '/api/health']) {
+    const response = await fetch(BASE + path);
+    check(path + ' marked noindex', response.headers.get('x-robots-tag')?.includes('noindex'));
+    if (path !== '/api/health') {
+      check(path + ' not stored', response.headers.get('cache-control')?.includes('no-store'));
+    }
+    if (path === '/admin') {
+      check('Guest HTML omits setup instructions', !(await response.text()).includes('create table if not exists public.'));
+    }
+  }
+
   const missing = await fetch(BASE + '/kiem-tra/trang-khong-ton-tai');
   const missingHtml = await missing.text();
   const nonce = missing.headers.get('content-security-policy')?.match(/'nonce-([^']+)'/)?.[1];

@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
       return apiError(
         503,
         'ADMIN_AUTH_UNAVAILABLE',
-        'Chưa cấu hình biến môi trường ADMIN_PASSCODE trên máy chủ.',
+        'Đăng nhập quản trị hiện chưa khả dụng.',
         { requestId }
       );
     }

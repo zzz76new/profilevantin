@@ -1,3 +1,5 @@
+import { SUPABASE_SCHEMA_SQL } from '@/lib/admin-schema';
+import { storageOrigin } from '@/lib/urls';
 import type { Metadata } from 'next';
 import { isAdminAuthConfigured, isServerAdminAuthenticated } from '@/lib/admin-auth';
 import {
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
 export default async function AdminPage() {
   const authConfigured = isAdminAuthConfigured();
   const authenticated = authConfigured ? await isServerAdminAuthenticated() : false;
-  const health = await getCatalogHealth();
+  const health = await getCatalogHealth(authenticated);
 
   let initialAccounts: Awaited<ReturnType<typeof listAdminAccounts>>['rows'] = [];
   let initialResources: Awaited<ReturnType<typeof listAdminResources>>['rows'] = [];
@@ -37,6 +39,8 @@ export default async function AdminPage() {
 
   return (
     <AdminDashboardClient
+      schemaSql={authenticated ? SUPABASE_SCHEMA_SQL : undefined}
+      uploadOrigin={authenticated ? storageOrigin() : undefined}
       initialAuthConfigured={authConfigured}
       initialAuthenticated={authenticated}
       initialHealth={health}

@@ -1,5 +1,7 @@
 'use client';
 
+import { safeLink } from '@/lib/urls';
+
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -212,19 +214,21 @@ function ZzzStreamCard({
             </p>
           </div>
 
-          <a
-            href={project.href ?? '#'}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => play('click')}
-            aria-label="Mở ZzzStream trong tab mới"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-ink-primary transition-colors hover:border-skyaccent-soft/45 hover:bg-skyaccent hover:text-[#09090b]"
-          >
-            <ArrowUpRight
-              className="h-4 w-4 transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </a>
+          {safeLink(project.href) && (
+            <a
+              href={safeLink(project.href)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => play('click')}
+              aria-label="Mở ZzzStream trong tab mới"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-ink-primary transition-colors hover:border-skyaccent-soft/45 hover:bg-skyaccent hover:text-[#09090b]"
+            >
+              <ArrowUpRight
+                className="h-4 w-4 transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </a>
+          )}
         </div>
 
         {/* Auto Crossfade & Hover Switch Showcase */}
@@ -342,16 +346,18 @@ function ZzzStreamCard({
             ))}
           </div>
 
-          <a
-            href={project.href ?? '#'}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => play('click')}
-            className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 text-sm font-semibold text-skyaccent-soft transition-colors hover:text-ink-primary"
-          >
-            <span>zzzstream.vercel.app</span>
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </a>
+          {safeLink(project.href) && (
+            <a
+              href={safeLink(project.href)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => play('click')}
+              className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 text-sm font-semibold text-skyaccent-soft transition-colors hover:text-ink-primary"
+            >
+              <span>zzzstream.vercel.app</span>
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+          )}
         </div>
       </div>
     </LiquidCard>
@@ -393,19 +399,21 @@ function TikTokFanCard({
             <p className="text-sm font-medium text-ink-secondary">{project.tagline}</p>
           </div>
 
-          <a
-            href={project.href ?? '#'}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => play('click')}
-            aria-label="Mở kênh TikTok @777666zzzst"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-ink-primary transition-colors hover:border-skyaccent-soft/45 hover:bg-white hover:text-[#09090b]"
-          >
-            <ArrowUpRight
-              className="h-4 w-4 transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </a>
+          {safeLink(project.href) && (
+            <a
+              href={safeLink(project.href)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => play('click')}
+              aria-label="Mở kênh TikTok @777666zzzst"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-ink-primary transition-colors hover:border-skyaccent-soft/45 hover:bg-white hover:text-[#09090b]"
+            >
+              <ArrowUpRight
+                className="h-4 w-4 transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </a>
+          )}
         </div>
 
         {/* Fan-out 9:16 real TikTok video stack */}
@@ -472,16 +480,18 @@ function TikTokFanCard({
 
         <div className="mt-auto space-y-3">
           <p className="text-sm leading-relaxed text-ink-secondary">{project.description}</p>
-          <a
-            href={project.href ?? '#'}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => play('click')}
-            className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 text-sm font-semibold text-ink-primary transition-colors hover:text-skyaccent-soft"
-          >
-            <span>Xem kênh @777666zzzst</span>
-            <ChevronRight className="h-4 w-4 text-skyaccent" aria-hidden="true" />
-          </a>
+          {safeLink(project.href) && (
+            <a
+              href={safeLink(project.href)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => play('click')}
+              className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 text-sm font-semibold text-ink-primary transition-colors hover:text-skyaccent-soft"
+            >
+              <span>Xem kênh @777666zzzst</span>
+              <ChevronRight className="h-4 w-4 text-skyaccent" aria-hidden="true" />
+            </a>
+          )}
         </div>
       </div>
     </LiquidCard>

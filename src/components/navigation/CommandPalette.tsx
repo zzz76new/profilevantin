@@ -26,7 +26,14 @@ import { OWNER_PROFILE, type EcosystemProject } from '@/data/ecosystem';
 import { TELEGRAM_STORE_CONTACT } from '@/data/catalog';
 import { useSound } from '@/components/providers/SoundProvider';
 import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
+import { isSafeExternalUrl } from '@/lib/urls';
 import { cn, normalizeSearch } from '@/lib/utils';
+
+function openSafeExternal(url: string) {
+  if (!isSafeExternalUrl(url)) return;
+  const win = window.open(url, '_blank', 'noopener,noreferrer');
+  if (win) win.opener = null;
+}
 
 interface CommandAction {
   id: string;
@@ -158,7 +165,7 @@ export function CommandPalette({
         keywords: 'telegram zzzbyu mua acc tai khoan lien he',
         icon: Send,
         run: () => {
-          window.open(TELEGRAM_STORE_CONTACT.url, '_blank', 'noopener,noreferrer');
+          openSafeExternal(TELEGRAM_STORE_CONTACT.url);
           onClose();
         },
       },
@@ -170,7 +177,7 @@ export function CommandPalette({
         keywords: 'zzzstream xem phim streaming live',
         icon: ExternalLink,
         run: () => {
-          window.open(OWNER_PROFILE.links.zzzstream, '_blank', 'noopener,noreferrer');
+          openSafeExternal(OWNER_PROFILE.links.zzzstream);
           onClose();
         },
       },
@@ -182,7 +189,7 @@ export function CommandPalette({
         keywords: 'tiktok 777666zzzst nolovenolife video social',
         icon: ExternalLink,
         run: () => {
-          window.open(OWNER_PROFILE.links.tiktok, '_blank', 'noopener,noreferrer');
+          openSafeExternal(OWNER_PROFILE.links.tiktok);
           onClose();
         },
       },
@@ -194,7 +201,7 @@ export function CommandPalette({
         keywords: 'github code repo profilevantin',
         icon: ExternalLink,
         run: () => {
-          window.open(OWNER_PROFILE.links.github, '_blank', 'noopener,noreferrer');
+          openSafeExternal(OWNER_PROFILE.links.github);
           onClose();
         },
       },
@@ -227,7 +234,7 @@ export function CommandPalette({
         keywords: 'copy link share url',
         icon: copiedId === 'url' ? Check : Copy,
         run: () => {
-          void navigator.clipboard?.writeText(window.location.href).catch(() => undefined);
+          void navigator.clipboard?.writeText(window.location.origin + pathname).catch(() => undefined);
           setCopiedId('url');
           play('success');
           window.setTimeout(() => {

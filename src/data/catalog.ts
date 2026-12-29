@@ -80,6 +80,14 @@ export const AVAILABLE_APP_LOGOS = [
   { id: 'telegram', label: 'Telegram / Khác', src: '/logos/telegram.svg' },
 ] as const;
 
+export function isCatalogLogo(value: string): boolean {
+  return AVAILABLE_APP_LOGOS.some((logo) => logo.src === value);
+}
+
+export function catalogLogo(value: string): string {
+  return isCatalogLogo(value) ? value : '/logos/telegram.svg';
+}
+
 export const TELEGRAM_STORE_CONTACT = {
   handle: '@zzzbyu',
   url: 'https://t.me/zzzbyu',
@@ -87,8 +95,9 @@ export const TELEGRAM_STORE_CONTACT = {
 } as const;
 
 export function buildTelegramOrderUrl(prefillText: string): string {
-  const encoded = encodeURIComponent(prefillText);
-  return `${TELEGRAM_STORE_CONTACT.url}?text=${encoded}`;
+  const message = prefillText.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, ' ').trim();
+  const encoded = new URLSearchParams({ text: Array.from(message).slice(0, 220).join('') });
+  return `${TELEGRAM_STORE_CONTACT.url}?${encoded}`;
 }
 
 /**
