@@ -1,0 +1,15 @@
+# Thư mục ảnh xem trước (tùy chọn)
+# Khi chưa có ảnh, component SmartImage tự động hiển thị mockup Liquid Glass sạch đẹp (0 lỗi 404).
+# Danh sách ảnh gợi ý:
+# - public/avatar.jpg
+# - public/avatar-alt.jpg
+# - public/previews/zzz-1.jpg
+# - public/previews/zzz-2.jpg
+# - public/previews/zzz-3.jpg
+# - public/previews/tiktok-1.jpg
+# - public/previews/tiktok-2.jpg
+# - public/previews/tiktok-3.jpg
+# - public/previews/siliconlab.jpg
+# - public/previews/circuitkit.jpg
+# - public/previews/zzznotes.jpg
+# - public/previews/telemetry.jpg

@@ -1,0 +1,306 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import { OWNER_PROFILE } from '@/data/ecosystem';
+import type { ServiceStatusPayload } from '@/lib/status-service';
+import { ensureGsapRegistered, gsap, SplitText } from '@/lib/gsap';
+import { useFinePointer } from '@/hooks/useFinePointer';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useSound } from '@/components/providers/SoundProvider';
+import { SmartImage } from '@/components/ui/SmartImage';
+import { cn } from '@/lib/utils';
+
+const SiliconMonolith3D = dynamic(
+  () => import('@/components/three/SiliconMonolith3D').then((m) => m.SiliconMonolith3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[310px] w-full max-w-[460px] items-center justify-center sm:h-[380px] lg:h-[440px]">
+        <div className="h-44 w-44 animate-pulse rounded-3xl border border-white/[0.08] bg-white/[0.03]" />
+      </div>
+    ),
+  }
+);
+
+interface HeroSectionProps {
+  introDone: boolean;
+  avatarSrc: string | null;
+  avatarAltSrc: string | null;
+  serviceStatus: ServiceStatusPayload | null;
+  onJumpToEcosystem: () => void;
+}
+
+export function HeroSection({
+  introDone,
+  avatarSrc,
+  avatarAltSrc,
+  serviceStatus,
+  onJumpToEcosystem,
+}: HeroSectionProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const telemetryRef = useRef<HTMLSpanElement | null>(null);
+  const primaryBtnRef = useRef<HTMLAnchorElement | null>(null);
+  const [avatarHover, setAvatarHover] = useState(false);
+  const isFine = useFinePointer();
+  const reduced = useReducedMotion();
+  const { play } = useSound();
+
+  // GSAP SplitText masked reveal + ScrambleText when intro finishes
+  useEffect(() => {
+    if (!introDone || !sectionRef.current || !headingRef.current) return;
+    if (reduced) return;
+
+    ensureGsapRegistered();
+    let splitInstance: SplitText | null = null;
+
+    const ctx = gsap.context(() => {
+      splitInstance = SplitText.create(headingRef.current!, {
+        type: 'lines, words',
+        mask: 'lines',
+        autoSplit: true,
+        onSplit(self) {
+          return gsap.from(self.words, {
+            yPercent: 108,
+            opacity: 0,
+            duration: 0.72,
+            stagger: 0.045,
+            ease: 'appleOut',
+          });
+        },
+      });
+
+      gsap.from('.hero-stagger', {
+        y: 16,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.07,
+        ease: 'appleOut',
+        delay: 0.14,
+      });
+
+      if (telemetryRef.current) {
+        gsap.to(telemetryRef.current, {
+          duration: 1.05,
+          delay: 0.25,
+          scrambleText: {
+            text: 'VI MẠCH BÁN DẪN · ĐIỆN TỬ · KỸ THUẬT PHẦN MỀM',
+            chars: '01ABCDEF·',
+            speed: 0.6,
+          },
+        });
+      }
+    }, sectionRef);
+
+    return () => {
+      splitInstance?.revert();
+      ctx.revert();
+    };
+  }, [introDone, reduced]);
+
+  // Subtle magnetic pull on primary CTA (desktop fine pointer only)
+  useEffect(() => {
+    const btn = primaryBtnRef.current;
+    if (!btn || !isFine || reduced) return;
+
+    ensureGsapRegistered();
+    const xTo = gsap.quickTo(btn, 'x', { duration: 0.35, ease: 'power3.out' });
+    const yTo = gsap.quickTo(btn, 'y', { duration: 0.35, ease: 'power3.out' });
+
+    const onMove = (e: MouseEvent) => {
+      const rect = btn.getBoundingClientRect();
+      const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.14;
+      const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.14;
+      xTo(Math.max(-6, Math.min(6, dx)));
+      yTo(Math.max(-4, Math.min(4, dy)));
+    };
+    const onLeave = () => {
+      xTo(0);
+      yTo(0);
+    };
+
+    btn.addEventListener('mousemove', onMove);
+    btn.addEventListener('mouseleave', onLeave);
+    return () => {
+      btn.removeEventListener('mousemove', onMove);
+      btn.removeEventListener('mouseleave', onLeave);
+    };
+  }, [isFine, reduced]);
+
+  const isOnline = serviceStatus?.status === 'online';
+  const statusText =
+    serviceStatus === null
+      ? 'ZzzStream · Đang kiểm tra'
+      : isOnline
+        ? `ZzzStream · Online${serviceStatus.latencyMs ? ` · ${serviceStatus.latencyMs}ms` : ''}`
+        : 'ZzzStream · Ngoại tuyến';
+
+  return (
+    <section
+      id="hero"
+      ref={sectionRef}
+      className="relative mx-auto flex min-h-[88svh] w-full max-w-6xl items-center px-5 pb-16 pt-28 sm:px-8 md:min-h-[86svh] md:pb-20 md:pt-32"
+    >
+      <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
+        {/* Left column: identity, avatar morph, headline & CTAs */}
+        <div className="order-2 flex flex-col items-start lg:order-1 lg:col-span-7">
+          {/* Live status pill */}
+          <button
+            type="button"
+            onClick={() => {
+              play('click');
+              onJumpToEcosystem();
+            }}
+            onMouseEnter={() => play('hover')}
+            className="hero-stagger liquid-glass-subtle mb-7 inline-flex min-h-[36px] items-center gap-2.5 rounded-full px-3.5 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/25 hover:text-ink-primary"
+          >
+            <span
+              className={cn(
+                'h-2 w-2 rounded-full',
+                serviceStatus === null
+                  ? 'bg-ink-muted'
+                  : isOnline
+                    ? 'live-dot-pulse bg-skyaccent'
+                    : 'bg-amber-400'
+              )}
+              aria-hidden="true"
+            />
+            <span className="font-mono text-[11px] tabular-nums">{statusText}</span>
+          </button>
+
+          {/* Avatar Interactive Morph */}
+          <div className="hero-stagger mb-6 flex items-center gap-4">
+            <button
+              type="button"
+              onMouseEnter={() => {
+                setAvatarHover(true);
+                play('hover');
+              }}
+              onMouseLeave={() => setAvatarHover(false)}
+              onClick={() => {
+                setAvatarHover((v) => !v);
+                play('glass');
+              }}
+              aria-label="Đổi góc hiển thị chân dung Đinh Văn Tín"
+              className="relative h-16 w-16 shrink-0 rounded-full focus-visible:outline-skyaccent sm:h-[72px] sm:w-[72px]"
+            >
+              {/* Slow rotating optical hairline ring */}
+              <span
+                aria-hidden="true"
+                className="orbit-ring pointer-events-none absolute -inset-1.5 rounded-full border border-dashed border-skyaccent-soft/25"
+              />
+              <span className="liquid-glass relative block h-full w-full overflow-hidden rounded-full">
+                {/* Primary face */}
+                <span
+                  className={cn(
+                    'absolute inset-0 transition-all duration-500 ease-optical',
+                    avatarHover ? 'scale-[1.06] opacity-0' : 'scale-100 opacity-100'
+                  )}
+                >
+                  <SmartImage
+                    src={avatarSrc}
+                    alt="Chân dung Đinh Văn Tín"
+                    sizes="72px"
+                    priority
+                    fallback={
+                      <div className="flex h-full w-full items-center justify-center bg-surface-2 text-lg font-semibold tracking-tight text-ink-primary">
+                        VT
+                      </div>
+                    }
+                  />
+                </span>
+                {/* Alternate face */}
+                <span
+                  className={cn(
+                    'absolute inset-0 transition-all duration-500 ease-optical',
+                    avatarHover ? 'scale-100 opacity-100' : 'scale-[1.06] opacity-0'
+                  )}
+                >
+                  <SmartImage
+                    src={avatarAltSrc ?? avatarSrc}
+                    alt="Biểu tượng kỹ thuật Đinh Văn Tín"
+                    sizes="72px"
+                    fallback={
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-surface-3 font-mono text-[10px] leading-tight text-skyaccent-soft">
+                        <span>Si</span>
+                        <span className="text-[9px] text-ink-muted">01</span>
+                      </div>
+                    }
+                  />
+                </span>
+              </span>
+            </button>
+
+            <div>
+              <p className="text-base font-semibold tracking-tight text-ink-primary">
+                {OWNER_PROFILE.fullName}
+              </p>
+              <span
+                ref={telemetryRef}
+                className="block font-mono text-[11px] tracking-[0.06em] text-ink-muted"
+              >
+                VI MẠCH BÁN DẪN · ĐIỆN TỬ · KỸ THUẬT PHẦN MỀM
+              </span>
+            </div>
+          </div>
+
+          {/* Primary Display Headline (no eyebrow above, no gradient text) */}
+          <h1
+            ref={headingRef}
+            className="max-w-2xl text-balance font-semibold tracking-[-0.03em] text-ink-primary"
+            style={{ fontSize: 'clamp(2.25rem, 5.2vw, 4.15rem)', lineHeight: 1.08 }}
+          >
+            Thiết kế từ lõi phần cứng đến trải nghiệm web tối giản.
+          </h1>
+
+          <p className="hero-stagger mt-5 max-w-[60ch] text-base leading-relaxed text-ink-secondary sm:text-[17px]">
+            {OWNER_PROFILE.summary}
+          </p>
+
+          {/* Primary CTAs */}
+          <div className="hero-stagger mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+            <a
+              ref={primaryBtnRef}
+              href={OWNER_PROFILE.links.zzzstream}
+              target="_blank"
+              rel="noopener noreferrer"
+              onMouseEnter={() => play('hover')}
+              onClick={() => play('click')}
+              className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-skyaccent px-6 text-sm font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft active:scale-[0.98]"
+            >
+              <span>Vào ZzzStream</span>
+              <ArrowUpRight
+                className="h-4 w-4 transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </a>
+
+            <a
+              href={OWNER_PROFILE.links.tiktok}
+              target="_blank"
+              rel="noopener noreferrer"
+              onMouseEnter={() => play('hover')}
+              onClick={() => play('click')}
+              className="liquid-glass specular-rim group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 text-sm font-medium text-ink-primary transition-colors hover:bg-white/[0.08] active:scale-[0.98]"
+            >
+              <span>TikTok {OWNER_PROFILE.links.tiktokHandle}</span>
+              <ArrowUpRight
+                className="h-4 w-4 text-ink-secondary transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-skyaccent"
+                aria-hidden="true"
+              />
+            </a>
+          </div>
+        </div>
+
+        {/* Right column: interactive 3D Photonic Silicon Monolith */}
+        <div className="hero-stagger order-1 flex items-center justify-center lg:order-2 lg:col-span-5">
+          <div className="relative flex w-full items-center justify-center">
+            <SiliconMonolith3D />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

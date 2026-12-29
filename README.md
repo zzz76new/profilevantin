@@ -1,8 +1,161 @@
-# Profile Văn Tín
+# Đinh Văn Tín — Profile & Ecosystem Hub (`profilevantin`)
 
-Trang profile / portfolio cá nhân của **Văn Tín**, được thiết kế sẵn sàng triển khai lên Vercel.
+Trang profile cá nhân kiêm **Ecosystem Hub** của **Đinh Văn Tín** (Công nghệ Vi mạch Bán dẫn, Điện tử & Kỹ thuật Phần mềm), thiết kế theo phong cách **Liquid Glass tối giản (Đen – Trắng – Xanh da trời nhẹ, zero neon)**, tích hợp mô hình **3D Silicon Monolith (Three.js)**, màn mở đầu **Cinematic GSAP Intro**, **hiệu ứng âm thanh CC0 + Web Audio API**, và tầng **Backend + Bảo mật chuẩn OWASP** sẵn sàng deploy lên **Vercel**.
 
-## Triển khai lên Vercel
-1. Vào [Vercel](https://vercel.com/new) và chọn **Import Git Repository**.
-2. Chọn repo `zzz76new/profilevantin`.
-3. Nhấn **Deploy** (không cần cấu hình build thêm).
+## Liên kết chính
+- **ZzzStream:** https://zzzstream.vercel.app
+- **TikTok:** https://www.tiktok.com/@777666zzzst
+- **GitHub Repository:** https://github.com/zzz76new/profilevantin
+
+---
+
+## 1. Cấu trúc thư mục
+
+```text
+profilevantin/
+├── public/
+│   ├── sounds/                         # Âm thanh UI CC0 (Kenney Interface Sounds)
+│   │   ├── LICENSE.txt
+│   │   ├── hover.wav
+│   │   ├── click.wav
+│   │   ├── glass.wav
+│   │   ├── crystal.wav
+│   │   ├── open.wav
+│   │   ├── close.wav
+│   │   ├── switch.wav
+│   │   ├── success.wav
+│   │   └── error.wav
+│   ├── avatar.jpg                      # (Tùy chọn) Ảnh đại diện chính
+│   ├── avatar-alt.jpg                  # (Tùy chọn) Ảnh đại diện phụ khi hover/chạm
+│   └── previews/                       # (Tùy chọn) Ảnh xem trước cho Ecosystem Hub
+│       ├── zzz-1.jpg .. zzz-3.jpg      # ZzzStream showcase (16:9)
+│       ├── tiktok-1.jpg .. tiktok-3.jpg # TikTok fan stack (9:16)
+│       ├── siliconlab.jpg
+│       ├── circuitkit.jpg
+│       ├── zzznotes.jpg
+│       └── telemetry.jpg
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── health/route.ts         # GET /api/health
+│   │   │   ├── ecosystem/route.ts      # GET /api/ecosystem?status=all|live|coming_soon
+│   │   │   ├── status/route.ts         # GET /api/status (SSRF-safe allowlist + cache 60s)
+│   │   │   └── contact/route.ts        # POST /api/contact (CSRF, 8KB cap, rate-limit, Zod, honeypot)
+│   │   ├── globals.css                 # Liquid Glass CSS tokens, film grain, marquee
+│   │   ├── layout.tsx                  # Fonts, SEO Metadata, OpenGraph, Providers
+│   │   ├── page.tsx                    # RSC nạp dữ liệu ecosystem + status + resolved media
+│   │   ├── not-found.tsx               # Trang 404 đồng bộ phong cách
+│   │   ├── robots.ts                   # SEO robots.txt gắn NEXT_PUBLIC_SITE_URL
+│   │   └── sitemap.ts                  # SEO sitemap.xml gắn NEXT_PUBLIC_SITE_URL
+│   ├── components/
+│   │   ├── intro/
+│   │   │   └── CinematicIntro.tsx      # Màn mở đầu GSAP DrawSVG + ScrambleText + Split Shutter
+│   │   ├── navigation/
+│   │   │   ├── AdaptiveNavbar.tsx      # Floating Liquid Navbar (Desktop) + Bottom Dock (Mobile)
+│   │   │   └── CommandPalette.tsx      # Ctrl+K / Cmd+K lazy-loaded
+│   │   ├── providers/
+│   │   │   ├── SoundProvider.tsx       # Hybrid SFX context + gesture unlock
+│   │   │   └── SmoothScrollProvider.tsx # Lenis smooth scroll (chỉ bật trên desktop)
+│   │   ├── sections/
+│   │   │   ├── HeroSection.tsx         # Avatar Morph, SplitText Reveal, CTA & 3D Monolith
+│   │   │   ├── EcosystemSection.tsx    # Interactive Bento Grid + Filter + ZzzStream/TikTok/Coming Soon
+│   │   │   ├── AboutCraftSection.tsx   # DrawSVG circuit + 3 trụ cột + Infinite Marquee
+│   │   │   ├── ContactSection.tsx      # Form kính lỏng nối /api/contact + kênh trực tiếp
+│   │   │   └── Footer.tsx
+│   │   ├── three/
+│   │   │   └── SiliconMonolith3D.tsx   # Three.js Photonic Silicon Die + Liquid Glass Lens
+│   │   ├── ui/
+│   │   │   ├── SmartImage.tsx          # next/image blur-up + fallback mockup kính lỏng (0 lỗi 404)
+│   │   │   ├── LiquidCard.tsx          # Micro-tilt 3D <= 2.5deg + specular glare bám chuột
+│   │   │   ├── ReadingProgress.tsx     # Thanh tiến trình đọc 1.5px
+│   │   │   ├── BlueprintGraphic.tsx    # Vector schematic cho 4 thẻ Coming Soon
+│   │   │   └── ProjectRoadmapModal.tsx # Dialog (Desktop) / Bottom Sheet (Mobile)
+│   │   └── ProfileHubClient.tsx        # Client shell điều phối trạng thái
+│   ├── data/
+│   │   └── ecosystem.ts                # Dữ liệu profile & 6 dự án (tách riêng dễ mở rộng)
+│   ├── hooks/
+│   │   ├── useFinePointer.ts           # Phát hiện chuột desktop thật
+│   │   └── useReducedMotion.ts         # Tôn trọng prefers-reduced-motion
+│   ├── lib/
+│   │   ├── api-response.ts             # Unified response & centralized safe error handler
+│   │   ├── assets.ts                   # Kiểm tra tồn tại ảnh public/ phía server (chặn traversal)
+│   │   ├── ecosystem-repo.ts           # Repository Pattern (sẵn sàng cắm Supabase/Prisma)
+│   │   ├── env.ts                      # Zod validation tách public vs server-only env
+│   │   ├── gsap.ts                     # Đăng ký GSAP Plugins 1 lần
+│   │   ├── notifier.ts                 # Telegram Bot / Discord Webhook / Resend Email
+│   │   ├── rate-limit.ts               # Sliding-Window Rate Limit (Upstash Redis + fallback bộ nhớ)
+│   │   ├── security.ts                 # CSRF Origin, bounded JSON 8KB, IP extraction
+│   │   ├── sound-engine.ts             # Hybrid CC0 WAV + Web Audio optical chime
+│   │   ├── status-service.ts           # Allowlist health probe + cache 60s + deduplication
+│   │   ├── utils.ts
+│   │   └── validators.ts               # Zod schemas & sanitizer
+│   └── middleware.ts                   # CSP & HTTP Security Headers + X-Robots-Tag cho /api
+├── .env.example
+├── .eslintrc.json
+├── .gitignore
+├── next.config.ts                      # poweredByHeader: false + security headers
+├── postcss.config.mjs
+├── tailwind.config.ts
+└── tsconfig.json                       # strict: true
+```
+
+---
+
+## 2. Chạy cục bộ
+
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Mở `http://localhost:3000`. Khi chưa bỏ ảnh vào `public/`, `SmartImage` tự động render mockup kính lỏng sắc nét và **không phát sinh lỗi 404**.
+
+---
+
+## 3. Kiểm thử API & Bảo mật (cURL)
+
+```bash
+# 1. Health check
+curl.exe -s http://localhost:3000/api/health
+
+# 2. Ecosystem API (hợp lệ & sai tham số -> 400)
+curl.exe -s "http://localhost:3000/api/ecosystem?status=live"
+curl.exe -i "http://localhost:3000/api/ecosystem?status=invalid"
+
+# 3. Live Status ZzzStream (cache 60s)
+curl.exe -s http://localhost:3000/api/status
+
+# 4. Security Headers
+curl.exe -sI http://localhost:3000/
+
+# 5. Contact API (test hợp lệ)
+curl.exe -i -X POST http://localhost:3000/api/contact ^
+  -H "Content-Type: application/json" ^
+  -H "Origin: http://localhost:3000" ^
+  -d "{\"name\":\"Van Tin\",\"email\":\"test@example.com\",\"message\":\"Chao ban, minh test API lien he.\",\"website\":\"\",\"startedAt\":1700000000000}"
+
+# 6. Test CSRF (sai Origin -> 403)
+curl.exe -i -X POST http://localhost:3000/api/contact ^
+  -H "Content-Type: application/json" ^
+  -H "Origin: https://evil.example" ^
+  -d "{}"
+```
+
+Gửi lặp `POST /api/contact` vượt quá **5 lần / 10 phút** từ cùng IP sẽ nhận `429 Too Many Requests` kèm header `Retry-After`.
+
+---
+
+## 4. Deploy lên Vercel & Gắn tên miền riêng
+
+1. Import repo `zzz76new/profilevantin` trên [Vercel](https://vercel.com/new).
+2. Khai báo **Environment Variables** trong Project Settings (không gắn `NEXT_PUBLIC_` cho secret):
+   - `NEXT_PUBLIC_SITE_URL` = URL Vercel (ví dụ `https://profilevantin.vercel.app`) hoặc tên miền riêng sau khi gắn.
+   - Tùy chọn: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DISCORD_WEBHOOK_URL`, `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_TO_EMAIL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
+3. Nhấn **Deploy**.
+4. Khi gắn **Custom Domain** trong **Settings → Domains**: cập nhật lại `NEXT_PUBLIC_SITE_URL=https://ten-mien-cua-ban.com` và Redeploy để cập nhật canonical URL, OpenGraph, `sitemap.xml` và `robots.txt`.
+
+---
+
+## Bản quyền âm thanh
+Hiệu ứng âm thanh giao diện trong `public/sounds/` sử dụng bộ **Kenney Interface Sounds** (giấy phép **CC0 1.0 Public Domain**, xem `public/sounds/LICENSE.txt`).
