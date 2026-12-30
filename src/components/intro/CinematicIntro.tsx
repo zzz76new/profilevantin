@@ -1,20 +1,29 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Volume2, ArrowRight } from 'lucide-react';
 import { useSound } from '@/components/providers/SoundProvider';
 import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
 
 const INTRO_SESSION_KEY = 'vt-intro-seen';
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface CinematicIntroProps {
   replayTrigger: number;
+  startVisible?: boolean;
+  onClosingStart?: () => void;
   onComplete: () => void;
 }
 
-export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProps) {
-  const [visible, setVisible] = useState(false);
+export function CinematicIntro({
+  replayTrigger,
+  startVisible = true,
+  onClosingStart,
+  onComplete,
+}: CinematicIntroProps) {
+  const [visible, setVisible] = useState(startVisible);
   const [closing, setClosing] = useState(false);
   const timerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -53,22 +62,27 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
     if (reduce) {
       setVisible(false);
       setClosing(false);
+      onClosingStart?.();
       onComplete();
       return;
     }
 
+    onClosingStart?.();
     setClosing(true);
     closeTimerRef.current = window.setTimeout(() => {
       setVisible(false);
       setClosing(false);
       onComplete();
     }, 420);
-  }, [clearTimers, onComplete]);
+  }, [clearTimers, onClosingStart, onComplete]);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (typeof window === 'undefined') return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) {
+      setVisible(false);
+      setClosing(false);
+      onClosingStart?.();
       onComplete();
       return;
     }
@@ -76,18 +90,26 @@ export function CinematicIntro({ replayTrigger, onComplete }: CinematicIntroProp
     if (replayTrigger === 0) {
       try {
         if (window.sessionStorage.getItem(INTRO_SESSION_KEY) === '1') {
+          setVisible(false);
+          setClosing(false);
+          onClosingStart?.();
           onComplete();
           return;
         }
       } catch {
         // continue showing intro
       }
+      if (!startVisible) {
+        onClosingStart?.();
+        onComplete();
+        return;
+      }
     }
 
     finishedRef.current = false;
     setClosing(false);
     setVisible(true);
-  }, [replayTrigger, onComplete]);
+  }, [replayTrigger, startVisible, onClosingStart, onComplete]);
 
   useEffect(() => {
     if (!visible) return;

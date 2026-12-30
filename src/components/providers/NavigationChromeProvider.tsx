@@ -31,12 +31,18 @@ interface NavigationChromeContextValue {
   openCommand: () => void;
   registerPageChrome: (config: ChromeRegistration) => void;
   resetPageChrome: () => void;
+  introSeenInSession: boolean;
+  setIntroActive: (active: boolean) => void;
+  markIntroSeen: () => void;
 }
 
 const NavigationChromeContext = createContext<NavigationChromeContextValue>({
   openCommand: () => {},
   registerPageChrome: () => {},
   resetPageChrome: () => {},
+  introSeenInSession: false,
+  setIntroActive: () => {},
+  markIntroSeen: () => {},
 });
 
 /**
@@ -51,15 +57,28 @@ export function NavigationChromeProvider({ children }: { children: React.ReactNo
   const [commandOpen, setCommandOpen] = useState(false);
   const [zzzOnline, setZzzOnline] = useState<boolean | null>(null);
   const [projects, setProjects] = useState<EcosystemProject[]>([]);
+  const [introSeenInSession, setIntroSeenInSession] = useState(false);
+  const [introActive, setIntroActiveState] = useState(false);
   const [onSelectProject, setOnSelectProject] = useState<
     ((project: EcosystemProject) => void) | undefined
   >(undefined);
   const [onReplayIntro, setOnReplayIntro] = useState<(() => void) | undefined>(undefined);
 
   const isAdminRoute = pathname.startsWith('/admin');
+  const isHomeRoute = pathname === '/';
+  const hideChromeForIntro = isHomeRoute && (!introSeenInSession || introActive);
 
   const openCommand = useCallback(() => {
     setCommandOpen(true);
+  }, []);
+
+  const setIntroActive = useCallback((active: boolean) => {
+    setIntroActiveState(active);
+  }, []);
+
+  const markIntroSeen = useCallback(() => {
+    setIntroSeenInSession(true);
+    setIntroActiveState(false);
   }, []);
 
   const registerPageChrome = useCallback((config: ChromeRegistration) => {
@@ -91,6 +110,7 @@ export function NavigationChromeProvider({ children }: { children: React.ReactNo
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        if (hideChromeForIntro) return;
         if (e.repeat || (!commandOpen && document.querySelector('dialog:modal'))) return;
         play(commandOpen ? 'close' : 'glass');
         setCommandOpen(!commandOpen);
@@ -98,31 +118,48 @@ export function NavigationChromeProvider({ children }: { children: React.ReactNo
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [play, isAdminRoute, commandOpen]);
+  }, [play, isAdminRoute, hideChromeForIntro, commandOpen]);
 
   const value = useMemo(
-    () => ({ openCommand, registerPageChrome, resetPageChrome }),
-    [openCommand, registerPageChrome, resetPageChrome]
+    () => ({
+      openCommand,
+      registerPageChrome,
+      resetPageChrome,
+      introSeenInSession,
+      setIntroActive,
+      markIntroSeen,
+    }),
+    [
+      openCommand,
+      registerPageChrome,
+      resetPageChrome,
+      introSeenInSession,
+      setIntroActive,
+      markIntroSeen,
+    ]
   );
 
   return (
     <NavigationChromeContext.Provider value={value}>
       {!isAdminRoute && (
-        <>
+        <div
+          className={hideChromeForIntro ? 'invisible pointer-events-none' : undefined}
+          aria-hidden={hideChromeForIntro || undefined}
+        >
           <ReadingProgress />
           <AdaptiveNavbar
             onOpenCommand={openCommand}
             onReplayIntro={pathname === '/' ? onReplayIntro : undefined}
             zzzOnline={zzzOnline}
           />
-        </>
+        </div>
       )}
 
       {children}
 
       {!isAdminRoute && (
         <CommandPalette
-          open={commandOpen}
+          open={commandOpen && !hideChromeForIntro}
           onClose={() => setCommandOpen(false)}
           projects={projects}
           onSelectProject={onSelectProject}

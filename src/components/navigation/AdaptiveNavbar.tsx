@@ -59,10 +59,16 @@ export function AdaptiveNavbar({
     resources: null,
     contact: null,
   });
-  const [pillRect, setPillRect] = useState<{ left: number; width: number; ready: boolean }>({
+  const [pillRect, setPillRect] = useState<{
+    left: number;
+    width: number;
+    ready: boolean;
+    animate: boolean;
+  }>({
     left: 0,
     width: 0,
     ready: false,
+    animate: false,
   });
 
   // Clear pending indicator as soon as route commits
@@ -107,11 +113,14 @@ export function AdaptiveNavbar({
     const container = desktopListRef.current;
     const activeEl = desktopItemRefs.current[activeId];
     if (!container || !activeEl) return;
-    setPillRect({
-      left: activeEl.offsetLeft,
-      width: activeEl.offsetWidth,
+    const left = activeEl.offsetLeft;
+    const width = activeEl.offsetWidth;
+    setPillRect((prev) => ({
+      left,
+      width,
       ready: true,
-    });
+      animate: prev.ready,
+    }));
   }, [activeId]);
 
   useLayoutEffect(() => {
@@ -123,7 +132,16 @@ export function AdaptiveNavbar({
     if (!list) return;
     const observer = new ResizeObserver(measureDesktopPill);
     observer.observe(list);
-    return () => observer.disconnect();
+    let cancelled = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!cancelled) measureDesktopPill();
+      });
+    }
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
   }, [measureDesktopPill]);
 
   const handleNavClick = (
@@ -217,7 +235,10 @@ export function AdaptiveNavbar({
                 transform: `translate3d(${pillRect.left}px, 0, 0)`,
                 opacity: pillRect.ready ? 1 : 0,
               }}
-              className="pointer-events-none absolute inset-y-0 left-0 rounded-full border border-skyaccent-soft/35 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(186,230,253,0.22)] transition-[transform,width,opacity] duration-200 ease-optical"
+              className={cn(
+                'pointer-events-none absolute inset-y-0 left-0 rounded-full border border-skyaccent-soft/35 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(186,230,253,0.22)]',
+                pillRect.animate && 'transition-[transform,width,opacity] duration-200 ease-optical'
+              )}
             />
 
             {NAV_ITEMS.map((item) => {
