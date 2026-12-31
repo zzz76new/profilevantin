@@ -270,7 +270,7 @@ export function HeroSection({
             ref={headingRef}
             className="hero-title font-semibold text-ink-primary"
           >
-            Học vi mạch,<br />làm sản phẩm web.
+            Đam mê vọc vạch,<br />công nghệ số, AI
           </h1>
 
           <p className="hero-stagger mt-5 max-w-[46ch] text-pretty text-base leading-relaxed text-ink-secondary sm:text-[17px]">

@@ -590,6 +590,11 @@ export function EcosystemSection({
   const [filter, setFilter] = useState<FilterTab>('all');
   const { play } = useSound();
 
+  const comingSoonCount = useMemo(
+    () => projects.filter((p) => p.status === 'coming_soon').length,
+    [projects]
+  );
+
   const filtered = useMemo(() => {
     if (filter === 'all') return projects;
     if (filter === 'live') {
@@ -657,41 +662,51 @@ export function EcosystemSection({
       </div>
 
       {/* 12-column responsive Bento Grid */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {filtered.map((project) => {
-          const spanClass =
-            project.previewType === 'showcase'
-              ? 'lg:col-span-7'
-              : project.previewType === 'tiktok-stack'
-                ? 'lg:col-span-5'
-                : 'lg:col-span-6';
+      {filtered.length > 0 && (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {filtered.map((project) => {
+            const spanClass =
+              project.previewType === 'showcase'
+                ? 'lg:col-span-7'
+                : project.previewType === 'tiktok-stack'
+                  ? 'lg:col-span-5'
+                  : 'lg:col-span-6';
 
-          return (
-            <div key={project.id} className={spanClass}>
-              {project.previewType === 'showcase' ? (
-                <ZzzStreamCard
-                  project={project}
-                  mediaList={media.previews[project.id] ?? []}
-                  serviceStatus={serviceStatus}
-                  refreshing={refreshingStatus}
-                  onRefreshStatus={onRefreshStatus}
-                />
-              ) : project.previewType === 'tiktok-stack' ? (
-                <TikTokFanCard
-                  project={project}
-                  mediaList={media.previews[project.id] ?? []}
-                />
-              ) : (
-                <ComingSoonBlueprintCard
-                  project={project}
-                  mediaSrc={media.previews[project.id]?.[0] ?? null}
-                  onSelect={onSelectProject}
-                />
-              )}
-            </div>
-          );
-        })}
-      </div>
+            return (
+              <div key={project.id} className={spanClass}>
+                {project.previewType === 'showcase' ? (
+                  <ZzzStreamCard
+                    project={project}
+                    mediaList={media.previews[project.id] ?? []}
+                    serviceStatus={serviceStatus}
+                    refreshing={refreshingStatus}
+                    onRefreshStatus={onRefreshStatus}
+                  />
+                ) : project.previewType === 'tiktok-stack' ? (
+                  <TikTokFanCard
+                    project={project}
+                    mediaList={media.previews[project.id] ?? []}
+                  />
+                ) : (
+                  <ComingSoonBlueprintCard
+                    project={project}
+                    mediaSrc={media.previews[project.id]?.[0] ?? null}
+                    onSelect={onSelectProject}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {filter !== 'live' && comingSoonCount === 0 && (
+        <div className={filtered.length > 0 ? 'mt-5' : undefined}>
+          <div className="liquid-glass-subtle inline-flex min-h-[52px] items-center rounded-2xl border border-white/10 px-5 py-3 text-sm font-medium text-ink-secondary">
+            Chờ ra mắt
+          </div>
+        </div>
+      )}
 
       {/* Direct portals to dedicated pages */}
       <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">

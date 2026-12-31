@@ -71,7 +71,7 @@ async function run() {
   const ecoRes = await fetch(`${BASE}/api/ecosystem?status=all`);
   const ecoEtag = ecoRes.headers.get('etag');
   const ecoJson = await ecoRes.json();
-  check('GET /api/ecosystem 200 + summary', ecoRes.status === 200 && ecoJson.data?.summary?.total === 6, `total=${ecoJson.data?.total}`);
+  check('GET /api/ecosystem 200 + summary', ecoRes.status === 200 && ecoJson.data?.summary?.total === 2, `total=${ecoJson.data?.total}`);
   check('GET /api/ecosystem returns ETag', Boolean(ecoEtag), ecoEtag || 'missing');
 
   if (ecoEtag) {

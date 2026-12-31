@@ -74,13 +74,12 @@ export function AboutCraftSection() {
           <div className="flex h-full flex-col justify-between gap-6">
             <div className="space-y-4 text-base leading-relaxed text-ink-secondary">
               <p>
-                Mình đang học vi mạch và điện tử. Mình thích mạch số, viết Verilog
-                và tự dựng những trang web mình dùng hằng ngày.
+                Mình đang học về ngành điện tử, nhưng mình lại thích vọc vạch thêm từ các loại phần
+                mềm cơ bản, các dòng code đến việc tự tay thiết kế các sản phẩm theo ý thích.
               </p>
               <p>
-                Ở đây mình gom lại <span className="font-medium text-ink-primary">ZzzStream</span>,{' '}
-                <span className="font-medium text-ink-primary">TikTok</span>, danh sách tài khoản và
-                kho tài liệu miễn phí.
+                Ở đây mình gom lại các sản phẩm mình đã làm, danh sách tài khoản và kho tài liệu
+                miễn phí.
               </p>
             </div>
 
