@@ -1,12 +1,13 @@
 import { Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import { MAX_UPLOAD_BYTES } from './upload';
 
-export const MAX_FOLDER_FILES = 500;
+export const MAX_FOLDER_FILES = 2000;
 export const MAX_FOLDER_DEPTH = 12;
-export const MAX_FOLDER_RAW_BYTES = 150 * 1024 * 1024; // 150MB dữ liệu thô trước khi nén
+export const MAX_FOLDER_RAW_BYTES = 250 * 1024 * 1024; // 250MB dữ liệu thô trước khi nén
 const MAX_SKILL_PREVIEW_BYTES = 200 * 1024;
 
 const IGNORED_OS_FILES = new Set(['.ds_store', 'thumbs.db', 'desktop.ini']);
+const IGNORED_DIRS = new Set(['.git', '__pycache__']);
 
 const ALREADY_COMPRESSED_EXTS = new Set([
   'zip',
@@ -100,8 +101,10 @@ export function sanitizeRelativePath(raw: string): string | null {
   const segments = normalized.split('/').filter((seg) => seg.length > 0 && seg !== '.');
   if (segments.length === 0 || segments.length > MAX_FOLDER_DEPTH + 1) return null;
 
-  for (const seg of segments) {
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i]!;
     if (seg === '..' || seg.includes(':') || hasUnsafeChars(seg)) return null;
+    if (i < segments.length - 1 && IGNORED_DIRS.has(seg.toLowerCase())) return null;
   }
 
   const fileName = segments[segments.length - 1]?.toLowerCase() ?? '';
@@ -127,7 +130,7 @@ function readAllDirectoryEntries(reader: FsDirectoryReader): Promise<FsEntry[]> 
             return;
           }
           collected.push(...batch);
-          if (collected.length > MAX_FOLDER_FILES * 2) {
+          if (collected.length > MAX_FOLDER_FILES * 3) {
             reject(new Error(`Thư mục có quá nhiều mục (tối đa ${MAX_FOLDER_FILES} file).`));
             return;
           }
@@ -160,13 +163,14 @@ async function walkEntry(
     }
     state.totalBytes += file.size;
     if (state.totalBytes > MAX_FOLDER_RAW_BYTES) {
-      throw new Error('Tổng dung lượng thư mục quá lớn (tối đa 150MB trước khi nén).');
+      throw new Error('Tổng dung lượng thư mục quá lớn (tối đa 250MB trước khi nén).');
     }
     state.entries.push({ relativePath: rel, file });
     return;
   }
 
   if (entry.isDirectory) {
+    if (IGNORED_DIRS.has(entry.name.toLowerCase())) return;
     const nextPrefix = prefix ? `${prefix}/${entry.name}` : entry.name;
     const reader = (entry as FsDirectoryEntry).createReader();
     const children = await readAllDirectoryEntries(reader);
@@ -234,9 +238,6 @@ export function extractFolderFromFileList(fileList: FileList): DroppedUploadPayl
   if (files.length === 0) {
     throw new Error('Không tìm thấy file nào trong thư mục đã chọn.');
   }
-  if (files.length > MAX_FOLDER_FILES * 2) {
-    throw new Error(`Thư mục có quá nhiều file (tối đa ${MAX_FOLDER_FILES} file).`);
-  }
 
   let rawFolderName = 'folder';
   let totalBytes = 0;
@@ -255,7 +256,7 @@ export function extractFolderFromFileList(fileList: FileList): DroppedUploadPayl
     }
     totalBytes += file.size;
     if (totalBytes > MAX_FOLDER_RAW_BYTES) {
-      throw new Error('Tổng dung lượng thư mục quá lớn (tối đa 150MB trước khi nén).');
+      throw new Error('Tổng dung lượng thư mục quá lớn (tối đa 250MB trước khi nén).');
     }
     entries.push({ relativePath: rel, file });
   }
@@ -302,10 +303,16 @@ export async function zipFolderFiles(
 
   let rawSize = 0;
   let skillMarkdown: string | null = null;
-  const total = entries.length;
+  const seenPaths = new Set<string>();
+  const uniqueEntries = entries.filter((item) => {
+    if (seenPaths.has(item.relativePath)) return false;
+    seenPaths.add(item.relativePath);
+    return true;
+  });
+  const total = uniqueEntries.length;
 
   for (let i = 0; i < total; i++) {
-    const item = entries[i]!;
+    const item = uniqueEntries[i]!;
     const buffer = await item.file.arrayBuffer();
     const bytes = new Uint8Array(buffer);
     rawSize += bytes.byteLength;
