@@ -10,7 +10,11 @@ import { isAdminAuthConfigured, isAdminRequestAuthenticated } from '@/lib/admin-
 import { getSupabaseAdminClient, isSupabaseAdminConfigured } from '@/lib/supabase-admin';
 import { isJsonContentType, isSameOriginRequest, readBoundedJson } from '@/lib/security';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { bucketMimeTypes, checkUploadType, MAX_UPLOAD_BYTES, uploadRequestSchema } from '@/lib/upload';
+import {
+  MAX_UPLOAD_BYTES,
+  resolveUploadContentType,
+  uploadRequestSchema,
+} from '@/lib/upload';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +44,7 @@ async function ensureResourcesBucket() {
     const { error: createError } = await admin.storage.createBucket(BUCKET_NAME, {
       public: true,
       fileSizeLimit: MAX_UPLOAD_BYTES,
-      allowedMimeTypes: bucketMimeTypes,
+      allowedMimeTypes: null,
     });
     if (createError && !createError.message.toLowerCase().includes('already exists')) {
       throw createError;
@@ -50,7 +54,7 @@ async function ensureResourcesBucket() {
     const { error: updateError } = await admin.storage.updateBucket(BUCKET_NAME, {
       public: true,
       fileSizeLimit: MAX_UPLOAD_BYTES,
-      allowedMimeTypes: bucketMimeTypes,
+      allowedMimeTypes: null,
     });
     if (!updateError) {
       bucketHardened = true;
@@ -95,11 +99,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const typeError = checkUploadType(parsed.data);
-    if (typeError) {
-      return apiError(typeError.status, typeError.code, typeError.message, { requestId });
-    }
-    const { baseName, ext } = parsed.data;
+    const { baseName, ext, contentType } = parsed.data;
 
     // One shared admin account. Limit signing even when the client changes IP.
     const rate = await checkRateLimit('admin-upload', 'resources', { limit: 20, windowMs: 60_000 });
@@ -111,7 +111,10 @@ export async function POST(req: NextRequest) {
     }
 
     const safeBase = sanitizeBaseName(baseName);
-    const objectPath = `${crypto.randomUUID()}-${safeBase}.${ext}`;
+    const objectPath = ext
+      ? `${crypto.randomUUID()}-${safeBase}.${ext}`
+      : `${crypto.randomUUID()}-${safeBase}`;
+    const safeContentType = resolveUploadContentType(ext, contentType);
 
     const admin = await ensureResourcesBucket();
     const { data: signed, error: signError } = await admin.storage
@@ -133,6 +136,7 @@ export async function POST(req: NextRequest) {
         publicUrl: publicData.publicUrl,
         path: objectPath,
         ext,
+        contentType: safeContentType,
       },
       {
         headers: { 'Cache-Control': 'no-store', 'X-Request-Id': requestId },

@@ -43,7 +43,7 @@ import {
 import type { CatalogHealth } from '@/lib/catalog-repo';
 import { useSound } from '@/components/providers/SoundProvider';
 import { isSafeExternalUrl } from '@/lib/urls';
-import { checkUploadType, matchesFileHeader, uploadAccept, uploadRequestSchema } from '@/lib/upload';
+import { resolveUploadContentType, uploadRequestSchema } from '@/lib/upload';
 import { cn, normalizeSearch } from '@/lib/utils';
 
 type AdminTab = 'resources' | 'accounts' | 'schema';
@@ -345,6 +345,11 @@ export function AdminDashboardClient({
       case 'zip':
       case 'rar':
       case '7z':
+      case 'tar':
+      case 'gz':
+      case 'tgz':
+      case 'bz2':
+      case 'xz':
         return 'ZIP';
       default:
         return 'TXT';
@@ -359,9 +364,11 @@ export function AdminDashboardClient({
       contentType: file.type || 'application/octet-stream',
     };
     const parsed = uploadRequestSchema.safeParse(metadata);
-    const error = parsed.success ? checkUploadType(parsed.data)?.message : parsed.error.issues[0]?.message;
-    if (!parsed.success || error) {
-      setNotice({ type: 'error', text: error ?? 'Thông tin file không hợp lệ.' });
+    if (!parsed.success) {
+      setNotice({
+        type: 'error',
+        text: parsed.error.issues[0]?.message ?? 'Thông tin file không hợp lệ.',
+      });
       play('error');
       return;
     }
@@ -371,11 +378,6 @@ export function AdminDashboardClient({
     setNotice(null);
 
     try {
-      if (!(await matchesFileHeader(file, parsed.data.ext))) {
-        setNotice({ type: 'error', text: 'Nội dung file không khớp với định dạng đã chọn.' });
-        play('error');
-        return;
-      }
       const signRes = await adminFetch('/api/admin/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -383,7 +385,13 @@ export function AdminDashboardClient({
       });
       const signJson = (await signRes.json()) as {
         ok: boolean;
-        data?: { signedUrl: string; publicUrl: string; path: string; ext: string };
+        data?: {
+          signedUrl: string;
+          publicUrl: string;
+          path: string;
+          ext: string;
+          contentType?: string;
+        };
         error?: { message?: string };
       };
       if (!signRes.ok || !signJson.ok || !signJson.data) {
@@ -396,9 +404,11 @@ export function AdminDashboardClient({
       }
 
       const { signedUrl, publicUrl, path, ext } = signJson.data;
+      const validPath = ext
+        ? /^[a-z0-9-]+\.[a-z0-9]{1,16}$/.test(path) && path.endsWith('.' + ext)
+        : /^[a-z0-9-]+$/.test(path);
       if (!uploadOrigin || !isSafeExternalUrl(signedUrl) || !isSafeExternalUrl(publicUrl)
-        || ext !== parsed.data.ext || !/^[a-z0-9-]+\.[a-z0-9]+$/.test(path)
-        || !path.endsWith('.' + ext)) {
+        || ext !== parsed.data.ext || !validPath) {
         throw new Error('Invalid upload destination');
       }
       const destination = new URL(signedUrl);
@@ -409,13 +419,14 @@ export function AdminDashboardClient({
         || !destination.searchParams.get('token') || publicFile.search || publicFile.hash) {
         throw new Error('Invalid storage path');
       }
+      const safeContentType = resolveUploadContentType(ext, signJson.data.contentType ?? file.type);
       const uploadRes = await fetch(destination, {
         redirect: 'error',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         method: 'PUT',
         headers: {
-          'Content-Type': file.type || 'application/octet-stream',
+          'Content-Type': safeContentType,
         },
         body: file,
         signal: AbortSignal.timeout(120000),
@@ -1325,7 +1336,6 @@ export function AdminDashboardClient({
                       <input
                         id="res-file-upload"
                         type="file"
-                        accept={uploadAccept}
                         disabled={uploadingFile || busy}
                         onChange={(e) => {
                           const picked = e.target.files?.[0];
@@ -1358,7 +1368,7 @@ export function AdminDashboardClient({
                             Bấm chọn file hoặc kéo thả vào đây
                           </span>
                           <span className="text-[11px] text-ink-muted">
-                            Hỗ trợ PDF, Word, PPT, TXT, MD, APK, EXE, ZIP, RAR, 7Z (≤ 50MB)
+                            Hỗ trợ ALL FILE ≤ 50MB
                           </span>
                         </>
                       )}
