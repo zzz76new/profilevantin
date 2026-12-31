@@ -22,6 +22,7 @@ import {
   AlertCircle,
   CheckCircle2,
   UploadCloud,
+  FolderUp,
   Search,
   Pencil,
   X,
@@ -44,6 +45,12 @@ import type { CatalogHealth } from '@/lib/catalog-repo';
 import { useSound } from '@/components/providers/SoundProvider';
 import { isSafeExternalUrl } from '@/lib/urls';
 import { resolveUploadContentType, uploadRequestSchema } from '@/lib/upload';
+import {
+  extractDroppedUpload,
+  extractFolderFromFileList,
+  zipFolderFiles,
+  type FolderFileEntry,
+} from '@/lib/folder-zip';
 import { cn, normalizeSearch } from '@/lib/utils';
 
 type AdminTab = 'resources' | 'accounts' | 'schema';
@@ -184,9 +191,19 @@ export function AdminDashboardClient({
   const [resSnippetTitle, setResSnippetTitle] = useState('');
   const [resSnippet, setResSnippet] = useState('');
   const uploadLock = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const folderInputRef = useRef<HTMLInputElement | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [uploadStatusText, setUploadStatusText] = useState('');
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [dragOverFile, setDragOverFile] = useState(false);
+
+  useEffect(() => {
+    const el = folderInputRef.current;
+    if (!el) return;
+    el.setAttribute('webkitdirectory', '');
+    el.setAttribute('directory', '');
+  }, [authenticated, tab]);
 
   // Account form state (supports create + in-place edit)
   const [editingAccId, setEditingAccId] = useState<string | null>(null);
@@ -356,8 +373,12 @@ export function AdminDashboardClient({
     }
   };
 
-  const handleLocalFileUpload = async (file: File) => {
-    if (busy || writeLock.current || uploadLock.current) return;
+  const handleLocalFileUpload = async (
+    file: File,
+    folderMeta?: { folderName: string; fileCount: number; skillMarkdown: string | null },
+    lockAlreadyHeld = false
+  ) => {
+    if (busy || writeLock.current || (!lockAlreadyHeld && uploadLock.current)) return;
     const metadata = {
       fileName: file.name,
       fileSize: file.size,
@@ -375,7 +396,8 @@ export function AdminDashboardClient({
 
     uploadLock.current = true;
     setUploadingFile(true);
-    setNotice(null);
+    setUploadStatusText('Đang tải file lên Supabase Storage...');
+    if (!lockAlreadyHeld) setNotice(null);
 
     try {
       const signRes = await adminFetch('/api/admin/upload', {
@@ -440,19 +462,29 @@ export function AdminDashboardClient({
         return;
       }
 
-      const inferredFmt = inferResourceFormat(signJson.data.ext);
-      setResFormat(inferredFmt);
-      if (inferredFmt === 'SKILL') setResKind('skill');
+      if (folderMeta?.skillMarkdown) {
+        setResKind('skill');
+        setResFormat('SKILL');
+        if (!resSnippet.trim()) {
+          setResSnippetTitle('SKILL.md');
+          setResSnippet(folderMeta.skillMarkdown.slice(0, 11500));
+        }
+      } else {
+        const inferredFmt = inferResourceFormat(signJson.data.ext);
+        setResFormat(inferredFmt);
+        if (inferredFmt === 'SKILL') setResKind('skill');
+      }
       setResDownloadUrl(signJson.data.publicUrl);
       setResFileSize(formatFileSizeLabel(file.size));
       setUploadedFileName(file.name);
       if (!resTitle.trim()) {
-        const cleanTitle = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        const rawBase = folderMeta?.folderName || file.name.replace(/\.[^.]+$/, '');
+        const cleanTitle = rawBase.replace(/[_-]+/g, ' ').trim();
         setResTitle(cleanTitle);
       }
 
       // Nếu là file .md / .txt nhỏ (< 200KB) thì đọc sẵn nội dung vào ô snippet để xem/chép trực tiếp
-      if ((signJson.data.ext === 'md' || signJson.data.ext === 'txt') && file.size < 200 * 1024) {
+      if (!folderMeta && (signJson.data.ext === 'md' || signJson.data.ext === 'txt') && file.size < 200 * 1024) {
         const text = await file.text().catch(() => '');
         if (text && !resSnippet.trim()) {
           setResSnippetTitle(file.name);
@@ -462,15 +494,73 @@ export function AdminDashboardClient({
 
       setNotice({
         type: 'success',
-        text: `Đã tải "${file.name}" (${formatFileSizeLabel(file.size)}) lên Supabase Storage! Bấm "Lưu lên Supabase" để đăng.`,
+        text: folderMeta
+          ? `Đã nén ${folderMeta.fileCount} file thành "${file.name}" (${formatFileSizeLabel(file.size)}) và tải lên!${folderMeta.skillMarkdown ? ' Đã tự nạp SKILL.md vào khung xem nhanh.' : ''} Bấm "Lưu lên Supabase" để đăng.`
+          : `Đã tải "${file.name}" (${formatFileSizeLabel(file.size)}) lên Supabase Storage! Bấm "Lưu lên Supabase" để đăng.`,
       });
       play('success');
     } catch {
       setNotice({ type: 'error', text: 'Lỗi mạng khi tải file lên. Vui lòng thử lại.' });
       play('error');
     } finally {
+      if (!lockAlreadyHeld) {
+        uploadLock.current = false;
+        setUploadingFile(false);
+        setUploadStatusText('');
+      }
+    }
+  };
+
+  const handleFolderUpload = async (folderName: string, entries: FolderFileEntry[]) => {
+    if (busy || writeLock.current || uploadLock.current) return;
+    uploadLock.current = true;
+    setUploadingFile(true);
+    setNotice(null);
+    setUploadStatusText(`Đang nén thư mục "${folderName}" (${entries.length} file)...`);
+    try {
+      const zipped = await zipFolderFiles(folderName, entries, (done, total) => {
+        if (done === total || done % 5 === 0) {
+          setUploadStatusText(`Đang nén thư mục "${folderName}" (${done}/${total} file)...`);
+        }
+      });
+      await handleLocalFileUpload(
+        zipped.zipFile,
+        {
+          folderName,
+          fileCount: zipped.fileCount,
+          skillMarkdown: zipped.skillMarkdown,
+        },
+        true
+      );
+    } catch (err) {
+      setNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Không thể nén thư mục đã chọn.',
+      });
+      play('error');
+    } finally {
       uploadLock.current = false;
       setUploadingFile(false);
+      setUploadStatusText('');
+    }
+  };
+
+  const handleDropUpload = async (dataTransfer: DataTransfer) => {
+    if (busy || writeLock.current || uploadLock.current) return;
+    try {
+      const payload = await extractDroppedUpload(dataTransfer);
+      if (!payload) return;
+      if (payload.kind === 'file' && payload.file) {
+        await handleLocalFileUpload(payload.file);
+      } else if (payload.kind === 'folder' && payload.entries.length > 0) {
+        await handleFolderUpload(payload.folderName, payload.entries);
+      }
+    } catch (err) {
+      setNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Không thể đọc tệp hoặc thư mục đã thả.',
+      });
+      play('error');
     }
   };
 
@@ -1308,32 +1398,38 @@ export function AdminDashboardClient({
                     />
                   </div>
 
-                  {/* Upload trực tiếp từ máy lên Supabase Storage (không cần qua Google Drive) */}
+                  {/* Upload trực tiếp file hoặc cả thư mục từ máy lên Supabase Storage */}
                   <div className="space-y-2">
                     <span className="block text-xs font-medium text-ink-primary/90">
-                      Tải file trực tiếp từ máy (tối đa 50MB — tự điền link tải)
+                      Tải file / thư mục trực tiếp từ máy (tối đa 50MB — tự điền link tải)
                     </span>
-                    <label
-                      htmlFor="res-file-upload"
+                    <div
+                      onClick={() => {
+                        if (!uploadingFile && !busy) fileInputRef.current?.click();
+                      }}
                       onDragOver={(e) => {
                         e.preventDefault();
                         setDragOverFile(true);
                       }}
-                      onDragLeave={() => setDragOverFile(false)}
+                      onDragLeave={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                          setDragOverFile(false);
+                        }
+                      }}
                       onDrop={(e) => {
                         e.preventDefault();
                         setDragOverFile(false);
-                        const dropped = e.dataTransfer.files?.[0];
-                        if (dropped) void handleLocalFileUpload(dropped);
+                        void handleDropUpload(e.dataTransfer);
                       }}
                       className={cn(
-                        'flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-4 text-center transition-colors',
+                        'flex min-h-[120px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed px-4 py-4 text-center transition-colors',
                         dragOverFile
                           ? 'border-skyaccent bg-skyaccent/15 text-ink-primary'
                           : 'border-white/20 bg-white/[0.03] text-ink-secondary hover:border-skyaccent-soft/45 hover:bg-white/[0.05]'
                       )}
                     >
                       <input
+                        ref={fileInputRef}
                         id="res-file-upload"
                         type="file"
                         disabled={uploadingFile || busy}
@@ -1344,11 +1440,38 @@ export function AdminDashboardClient({
                         }}
                         className="sr-only"
                       />
+                      <input
+                        ref={folderInputRef}
+                        id="res-folder-upload"
+                        type="file"
+                        multiple
+                        disabled={uploadingFile || busy}
+                        onChange={(e) => {
+                          const list = e.target.files;
+                          if (list && list.length > 0) {
+                            try {
+                              const payload = extractFolderFromFileList(list);
+                              void handleFolderUpload(payload.folderName, payload.entries);
+                            } catch (err) {
+                              setNotice({
+                                type: 'error',
+                                text:
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Không thể đọc thư mục đã chọn.',
+                              });
+                              play('error');
+                            }
+                          }
+                          e.target.value = '';
+                        }}
+                        className="sr-only"
+                      />
                       {uploadingFile ? (
                         <>
                           <Loader2 className="h-5 w-5 animate-spin text-skyaccent" aria-hidden="true" />
                           <span className="text-xs font-medium text-skyaccent-soft">
-                            Đang tải file lên Supabase Storage...
+                            {uploadStatusText || 'Đang tải file lên Supabase Storage...'}
                           </span>
                         </>
                       ) : uploadedFileName ? (
@@ -1357,22 +1480,71 @@ export function AdminDashboardClient({
                           <span className="text-xs font-medium text-emerald-200">
                             Đã tải lên: {uploadedFileName} ({resFileSize})
                           </span>
-                          <span className="text-[11px] text-ink-muted">
-                            Bấm để chọn file khác nếu muốn thay thế
-                          </span>
+                          <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                fileInputRef.current?.click();
+                              }}
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/45 hover:bg-white/[0.1]"
+                            >
+                              <UploadCloud className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
+                              Chọn file khác
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                folderInputRef.current?.click();
+                              }}
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/45 hover:bg-white/[0.1]"
+                            >
+                              <FolderUp className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
+                              Chọn thư mục khác
+                            </button>
+                          </div>
                         </>
                       ) : (
                         <>
                           <UploadCloud className="h-5 w-5 text-skyaccent" aria-hidden="true" />
                           <span className="text-xs font-medium text-ink-primary">
-                            Bấm chọn file hoặc kéo thả vào đây
+                            Kéo thả file / cả thư mục vào đây
                           </span>
+                          <div className="flex flex-wrap items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                fileInputRef.current?.click();
+                              }}
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/45 hover:bg-white/[0.1]"
+                            >
+                              <UploadCloud className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
+                              Chọn file
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                folderInputRef.current?.click();
+                              }}
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-skyaccent-soft/35 bg-skyaccent/15 px-3.5 text-xs font-medium text-skyaccent-soft transition-colors hover:bg-skyaccent/25"
+                            >
+                              <FolderUp className="h-3.5 w-3.5" aria-hidden="true" />
+                              Chọn thư mục
+                            </button>
+                          </div>
                           <span className="text-[11px] text-ink-muted">
-                            Hỗ trợ ALL FILE ≤ 50MB
+                            Hỗ trợ ALL FILE ≤ 50MB · thư mục tự nén .zip
                           </span>
                         </>
                       )}
-                    </label>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
