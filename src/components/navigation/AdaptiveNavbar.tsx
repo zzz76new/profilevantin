@@ -209,7 +209,7 @@ export function AdaptiveNavbar({
                 setPendingId('home');
               }
             }}
-            className="flex h-9 shrink-0 items-center gap-2.5 rounded-full pl-1.5 pr-3 text-sm font-semibold tracking-tight text-ink-primary transition-colors hover:bg-white/[0.06] active:scale-[0.98]"
+            className="flex h-11 shrink-0 items-center gap-2.5 rounded-full pl-1.5 pr-3 text-sm font-semibold tracking-tight text-ink-primary transition-colors hover:bg-white/[0.06] active:scale-[0.98]"
             aria-label="Về trang chủ — Tín Aka Dev"
           >
             <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-skyaccent-soft/45 bg-white">
@@ -237,7 +237,7 @@ export function AdaptiveNavbar({
               }}
               className={cn(
                 'pointer-events-none absolute inset-y-0 left-0 rounded-full border border-skyaccent-soft/35 bg-white/[0.1] shadow-[inset_0_1px_0_rgba(186,230,253,0.22)]',
-                pillRect.animate && 'transition-[transform,width,opacity] duration-200 ease-optical'
+                pillRect.animate && 'transition-[transform,opacity] duration-200 ease-optical'
               )}
             />
 
@@ -260,7 +260,7 @@ export function AdaptiveNavbar({
                   }}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative z-10 flex h-9 shrink-0 touch-manipulation items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors duration-200 active:scale-[0.97]',
+                    'relative z-10 flex h-11 shrink-0 touch-manipulation items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors duration-200 active:scale-[0.97]',
                     active ? 'text-ink-primary' : 'text-ink-secondary hover:text-ink-primary'
                   )}
                 >
@@ -281,7 +281,7 @@ export function AdaptiveNavbar({
                   onReplayIntro();
                 }}
                 onMouseEnter={() => play('hover')}
-                className="hidden h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary active:scale-95 lg:flex"
+                className="hidden h-11 w-11 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary active:scale-95 lg:flex"
                 aria-label="Phát lại màn mở đầu 3D"
                 title="Phát lại Intro"
               >
@@ -293,7 +293,7 @@ export function AdaptiveNavbar({
               type="button"
               onClick={toggleSound}
               onMouseEnter={() => play('hover')}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary active:scale-95"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary active:scale-95"
               aria-label={enabled ? 'Tắt hiệu ứng âm thanh' : 'Bật hiệu ứng âm thanh'}
               aria-pressed={enabled}
               title={enabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt'}
@@ -312,7 +312,7 @@ export function AdaptiveNavbar({
                 onOpenCommand();
               }}
               onMouseEnter={() => play('hover')}
-              className="flex h-9 items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary active:scale-[0.98]"
+              className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary active:scale-[0.98]"
               aria-label="Mở bảng lệnh nhanh (Ctrl+K)"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
@@ -366,7 +366,7 @@ export function AdaptiveNavbar({
           <button
             type="button"
             onClick={toggleSound}
-            className="flex h-[38px] w-[38px] touch-manipulation items-center justify-center rounded-full text-ink-secondary active:scale-95 active:bg-white/10"
+            className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-full text-ink-secondary active:scale-95 active:bg-white/10"
             aria-label={enabled ? 'Tắt hiệu ứng âm thanh' : 'Bật hiệu ứng âm thanh'}
             aria-pressed={enabled}
           >
@@ -382,7 +382,7 @@ export function AdaptiveNavbar({
               play('glass');
               onOpenCommand();
             }}
-            className="flex h-[38px] w-[38px] touch-manipulation items-center justify-center rounded-full text-ink-secondary active:scale-95 active:bg-white/10"
+            className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-full text-ink-secondary active:scale-95 active:bg-white/10"
             aria-label="Mở bảng lệnh nhanh"
           >
             <Search className="h-4 w-4" aria-hidden="true" />

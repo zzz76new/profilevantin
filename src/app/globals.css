@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --ease-optical: cubic-bezier(0.22, 1, 0.36, 1);
   --bg-base: #09090b;
   --surface-1: #111113;
   --surface-2: #16161a;
@@ -133,7 +134,7 @@ body {
   height: 50.5%;
   background-color: #09090b;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.4s cubic-bezier(0.76, 0, 0.24, 1);
+  transition: transform 0.32s var(--ease-optical);
 }
 
 .intro-shutter-top {
@@ -157,7 +158,7 @@ body {
 .intro-center {
   opacity: 1;
   transform: scale(1) translate3d(0, 0, 0);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.2s var(--ease-optical), transform 0.2s var(--ease-optical);
 }
 
 .intro-center.is-closing {
@@ -233,8 +234,8 @@ body {
 }
 
 .marquee-fade {
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
 }
 
 /* Slow orbital ring rotation for Hero avatar */
@@ -302,7 +303,14 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track,
+  .marquee-fade { mask-image: none; }
+  .marquee-track {
+    width: auto;
+    flex-wrap: wrap;
+    padding: 0;
+    animation: none;
+  }
+  .marquee-track [aria-hidden=true] { display: none; }
   .orbit-ring,
   .ken-burns,
   .live-dot-pulse,
@@ -417,11 +425,6 @@ body {
 .vt-chip {
   touch-action: pan-y pinch-zoom;
   -webkit-tap-highlight-color: transparent;
-  background:
-    radial-gradient(ellipse 46% 40% at 50% 50%, rgba(243, 202, 122, 0.14), transparent 70%),
-    radial-gradient(ellipse 38% 32% at 64% 44%, rgba(181, 43, 47, 0.11), transparent 72%),
-    radial-gradient(ellipse 49% 42% at 47% 52%, #166c9932, transparent),
-    radial-gradient(ellipse 35% 26% at 69% 62%, #7065ea22, transparent);
 }
 .vt-chip::before {
   content: '';
@@ -467,15 +470,15 @@ body {
 .vt-chip[aria-pressed=true] .vt-die-static {
   box-shadow: 0 3px #79d9ff,0 23px #1d354d,0 26px #ffbe78,0 42px #193650;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .vt-die-static { transition: box-shadow 360ms ease-out; }
-}
-
 .hero-title {
-  font-size: clamp(2rem, 9vw, 4.25rem);
-  letter-spacing: -0.042em;
+  font-size: clamp(1.875rem, 9.65vw, 3.25rem);
+  letter-spacing: -0.035em;
   line-height: 1.12;
   margin-inline-start: -0.045em;
+}
+
+@media (min-width: 768px) {
+  .hero-title { font-size: clamp(2.5rem, 5.5vw, 3.75rem); }
 }
 
 @media (min-width: 1024px) {
@@ -551,7 +554,7 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
     background: linear-gradient(90deg, transparent, var(--accent-sky-soft), transparent);
     opacity: 0;
     transform: translateX(-60%);
-    transition: transform 360ms cubic-bezier(.2,.7,.2,1), opacity 180ms;
+    transition: transform 360ms var(--ease-optical), opacity 180ms;
   }
 
   .liquid-glass:is(:hover, :focus-within)::before {
@@ -562,4 +565,24 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .liquid-glass::before { transition: none !important; }
+}
+
+:is(#hero, #about, #ecosystem, #store, #resources) p {
+  text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes show-results {
+    from { opacity: 0.65; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .catalog-results { animation: show-results 220ms var(--ease-optical); }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tiktok-frames figure { transition: transform 320ms var(--ease-optical); }
+  .tiktok-frames:hover figure:first-child { transform: translateY(4px) rotate(-3deg); }
+  .tiktok-frames:hover figure:nth-child(2) { transform: translateY(-8px); }
+  .tiktok-frames:hover figure:last-child { transform: translateY(4px) rotate(3deg); }
 }

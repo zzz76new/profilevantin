@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Volume2, ArrowRight } from 'lucide-react';
 import { useSound } from '@/components/providers/SoundProvider';
-import { useSmoothScroll } from '@/components/providers/SmoothScrollProvider';
+import { ModalLayer } from '@/components/ui/ModalLayer';
 
 const INTRO_SESSION_KEY = 'vt-intro-seen';
 const useIsomorphicLayoutEffect =
@@ -23,20 +23,12 @@ export function CinematicIntro({
   onClosingStart,
   onComplete,
 }: CinematicIntroProps) {
-  const [visible, setVisible] = useState(startVisible);
+  const [visible, setVisible] = useState(false);
   const [closing, setClosing] = useState(false);
   const timerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const finishedRef = useRef(false);
   const { unlockAndEnable, play } = useSound();
-  const { lockScroll, unlockScroll } = useSmoothScroll();
-
-  useEffect(() => {
-    if (!visible) return;
-    lockScroll();
-    return () => unlockScroll();
-  }, [visible, lockScroll, unlockScroll]);
-
   const clearTimers = useCallback(() => {
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
@@ -73,37 +65,26 @@ export function CinematicIntro({
       setVisible(false);
       setClosing(false);
       onComplete();
-    }, 420);
+    }, 320);
   }, [clearTimers, onClosingStart, onComplete]);
 
   useIsomorphicLayoutEffect(() => {
     if (typeof window === 'undefined') return;
+    const automatic = replayTrigger === 0;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
+    let skip = reduce || (automatic && (!startVisible || window.matchMedia('(max-width: 767px)').matches));
+    if (automatic && !skip) {
+      try {
+        skip = window.sessionStorage.getItem(INTRO_SESSION_KEY) === '1';
+      } catch {
+        // Keep the in-memory session preference if browser storage is unavailable.
+      }
+    }
+    if (skip) {
       setVisible(false);
-      setClosing(false);
       onClosingStart?.();
       onComplete();
       return;
-    }
-
-    if (replayTrigger === 0) {
-      try {
-        if (window.sessionStorage.getItem(INTRO_SESSION_KEY) === '1') {
-          setVisible(false);
-          setClosing(false);
-          onClosingStart?.();
-          onComplete();
-          return;
-        }
-      } catch {
-        // continue showing intro
-      }
-      if (!startVisible) {
-        onClosingStart?.();
-        onComplete();
-        return;
-      }
     }
 
     finishedRef.current = false;
@@ -114,32 +95,22 @@ export function CinematicIntro({
   useEffect(() => {
     if (!visible) return;
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        finishIntro();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-
-    // Tự động hoàn tất nhanh & gọn (1.25s) — chạy thuần CSS compositor, không dùng DrawSVG/JS loop nặng
     timerRef.current = window.setTimeout(() => {
       finishIntro();
-    }, 1250);
+    }, 720);
 
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      clearTimers();
-    };
+    return clearTimers;
   }, [visible, finishIntro, clearTimers]);
 
   if (!visible) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
-      role="dialog"
-      aria-modal="true"
+    <ModalLayer
+      className="fixed inset-0 flex items-center justify-center overflow-hidden"
+      onCancel={(event) => {
+        event.preventDefault();
+        finishIntro();
+      }}
       aria-label="Màn hình mở đầu Tín Aka Dev"
     >
       <div
@@ -194,7 +165,7 @@ export function CinematicIntro({
               void unlockAndEnable();
               finishIntro();
             }}
-            className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-2 rounded-full border border-white/15 bg-[#151519] px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 active:scale-[0.98]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-[#151519] px-4 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 active:scale-[0.98]"
           >
             <Volume2 className="h-3.5 w-3.5 text-skyaccent" aria-hidden="true" />
             Bật âm
@@ -205,13 +176,13 @@ export function CinematicIntro({
               play('close');
               finishIntro();
             }}
-            className="inline-flex min-h-[44px] md:min-h-[42px] items-center gap-1.5 rounded-full border border-white/15 bg-[#111115] px-4 text-xs font-medium text-ink-secondary transition-colors hover:border-white/30 hover:text-ink-primary active:scale-[0.98]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/15 bg-[#111115] px-4 text-xs font-medium text-ink-secondary transition-colors hover:border-white/30 hover:text-ink-primary active:scale-[0.98]"
           >
             Bỏ qua
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
-    </div>
+    </ModalLayer>
   );
 }

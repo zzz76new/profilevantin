@@ -294,7 +294,7 @@ export function SiliconMonolith3D() {
   return (
     <button
       type="button"
-      className="vt-chip relative isolate block h-[310px] w-full max-w-[460px] rounded-3xl sm:h-[380px] lg:h-[440px]"
+      className="vt-chip relative isolate block h-[min(75vw,300px)] max-[359px]:h-[215px] w-full max-w-[460px] rounded-3xl sm:h-[380px] lg:h-[440px]"
       aria-pressed={expanded}
       aria-label="Tách lớp vi mạch VT"
       onClick={() => {

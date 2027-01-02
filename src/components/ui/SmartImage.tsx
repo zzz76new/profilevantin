@@ -48,7 +48,7 @@ export function SmartImage({
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
         className={cn(
-          'object-cover transition-all duration-700 ease-optical',
+          'object-cover transition-[transform,opacity] duration-300 ease-optical',
           loaded ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0',
           imgClassName
         )}

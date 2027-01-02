@@ -117,6 +117,7 @@ export function LanyardIdCard() {
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     // Không chiếm quyền bấm link/button bên trong thẻ
+    if (!e.isPrimary || e.button !== 0) return;
     if ((e.target as HTMLElement).closest('a, button')) return;
     const p = physicsRef.current;
     p.active = true;
@@ -199,9 +200,10 @@ export function LanyardIdCard() {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
+          onLostPointerCapture={handlePointerEnd}
           style={{ transformOrigin: '50% -24px', perspective: '900px' }}
           className={cn(
-            'relative -mt-3 w-full max-w-[292px] select-none touch-none rounded-[22px] border border-white/15 bg-gradient-to-b from-[#1a1b22] via-[#121318] to-[#0c0d11] p-5 shadow-[0_16px_38px_rgba(0,0,0,0.58)] sm:max-w-[310px] sm:p-6',
+            'relative -mt-3 w-full max-w-[292px] select-none touch-pan-y touch-pinch-zoom rounded-[22px] border border-white/15 bg-gradient-to-b from-[#1a1b22] via-[#121318] to-[#0c0d11] p-5 shadow-[0_16px_38px_rgba(0,0,0,0.58)] sm:max-w-[310px] sm:p-6',
             dragging ? 'cursor-grabbing border-skyaccent-soft/45' : 'cursor-grab hover:border-skyaccent-soft/35'
           )}
         >
@@ -222,7 +224,7 @@ export function LanyardIdCard() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-xs font-medium tracking-wider text-skyaccent-soft">
-                  ID · VT-2026
+                  ID · VT-2027
                 </span>
                 <button
                   type="button"
@@ -231,7 +233,7 @@ export function LanyardIdCard() {
                     play('switch');
                   }}
                   aria-label="Lật mặt sau thẻ cá nhân"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/40 hover:text-ink-primary"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/40 hover:text-ink-primary"
                 >
                   <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Lật</span>
@@ -283,7 +285,7 @@ export function LanyardIdCard() {
             <div className="space-y-3.5">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-xs font-medium text-skyaccent-soft">
-                  VERIFIED LINKS
+                  Liên kết
                 </span>
                 <button
                   type="button"
@@ -292,7 +294,7 @@ export function LanyardIdCard() {
                     play('switch');
                   }}
                   aria-label="Quay lại mặt trước thẻ"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/40 hover:text-ink-primary"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 text-xs text-ink-secondary transition-colors hover:border-skyaccent-soft/40 hover:text-ink-primary"
                 >
                   <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Trước</span>
@@ -311,7 +313,7 @@ export function LanyardIdCard() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => play('click')}
-                    className="flex min-h-[44px] md:min-h-[40px] items-center justify-between rounded-xl border border-white/12 bg-white/[0.04] px-3 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:text-skyaccent-soft sm:text-sm"
+                    className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/12 bg-white/[0.04] px-3 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:text-skyaccent-soft sm:text-sm"
                   >
                     <span className="truncate">{link.label}</span>
                     <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -323,8 +325,8 @@ export function LanyardIdCard() {
         </div>
       </div>
 
-      <p className="relative z-10 mt-5 font-mono text-xs text-ink-muted">
-        Kéo thẻ để thử đàn hồi · Bấm &ldquo;Lật&rdquo; xem liên kết
+      <p className="relative z-10 mt-5 text-balance text-center text-[13px] text-ink-secondary">
+        {flipped ? 'Chọn một liên kết hoặc lật lại thẻ' : 'Kéo ngang để thử thẻ · Lật để xem liên kết'}
       </p>
     </div>
   );

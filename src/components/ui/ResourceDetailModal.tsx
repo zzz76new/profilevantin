@@ -196,7 +196,7 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
                       <button
                         type="button"
                         onClick={handleDownloadSnippetFile}
-                        className="inline-flex min-h-[44px] md:min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary"
+                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-skyaccent-soft/35 hover:text-ink-primary"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Tải .{resource.format === 'SKILL' ? 'md' : 'txt'}</span>
@@ -204,7 +204,7 @@ export function ResourceDetailModal({ resource, onClose }: ResourceDetailModalPr
                       <button
                         type="button"
                         onClick={handleCopySnippet}
-                        className="inline-flex min-h-[44px] md:min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:bg-white/[0.1]"
+                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-xs font-medium text-ink-primary transition-colors hover:border-skyaccent-soft/40 hover:bg-white/[0.1]"
                       >
                         {copied ? (
                           <>

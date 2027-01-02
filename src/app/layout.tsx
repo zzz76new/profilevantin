@@ -21,16 +21,17 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
+const siteTitle = 'Tín Aka Dev — Vi mạch, Điện tử & Web';
 const siteUrl = publicEnv.NEXT_PUBLIC_SITE_URL;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'My Web Portfolio-ZZZ',
-    template: '%s | My Web Portfolio-ZZZ',
+    default: siteTitle,
+    template: '%s | Tín Aka Dev',
   },
   description: OWNER_PROFILE.summary,
-  applicationName: 'My Web Portfolio-ZZZ',
+  applicationName: siteTitle,
   keywords: [
     'Tín Aka Dev',
     'Đinh Văn Tín',
@@ -45,13 +46,13 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'vi_VN',
     url: siteUrl,
-    siteName: 'My Web Portfolio-ZZZ',
-    title: 'My Web Portfolio-ZZZ',
+    siteName: siteTitle,
+    title: siteTitle,
     description: OWNER_PROFILE.summary,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'My Web Portfolio-ZZZ',
+    title: siteTitle,
     description: OWNER_PROFILE.summary,
   },
   alternates: {

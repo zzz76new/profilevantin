@@ -395,7 +395,7 @@ export function CommandPalette({
                   play('close');
                   onClose();
                 }}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
                 aria-label="Đóng bảng lệnh"
               >
                 <X className="h-4 w-4" aria-hidden="true" />

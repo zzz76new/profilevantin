@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { OWNER_PROFILE } from '@/data/ecosystem';
 import type { ServiceStatusPayload } from '@/lib/status-service';
-import { ensureGsapRegistered, gsap, SplitText } from '@/lib/gsap';
+import { ensureGsapRegistered, gsap } from '@/lib/gsap';
 import { useFinePointer } from '@/hooks/useFinePointer';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSound } from '@/components/providers/SoundProvider';
@@ -18,8 +18,8 @@ const SiliconMonolith3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[310px] w-full max-w-[460px] items-center justify-center sm:h-[380px] lg:h-[440px]">
-        <div className="h-44 w-44 animate-pulse rounded-3xl border border-white/[0.1] bg-white/[0.04]" />
+      <div className="flex h-[min(75vw,300px)] max-[359px]:h-[215px] w-full max-w-[460px] items-center justify-center sm:h-[380px] lg:h-[440px]">
+        <div className="h-44 w-44 motion-safe:animate-pulse rounded-3xl border border-white/[0.1] bg-white/[0.04]" />
       </div>
     ),
   }
@@ -40,75 +40,20 @@ export function HeroSection({
   serviceStatus,
   onJumpToEcosystem,
 }: HeroSectionProps) {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const headingRef = useRef<HTMLHeadingElement | null>(null);
-  const telemetryRef = useRef<HTMLSpanElement | null>(null);
   const primaryBtnRef = useRef<HTMLAnchorElement | null>(null);
   const [avatarHover, setAvatarHover] = useState(false);
-  const hasAnimatedRef = useRef(false);
   const isFine = useFinePointer();
   const reduced = useReducedMotion();
   const { play } = useSound();
 
-  // GSAP SplitText reveal + ScrambleText once when intro finishes
-  useEffect(() => {
-    if (!introDone || hasAnimatedRef.current || !sectionRef.current || !headingRef.current) return;
-    hasAnimatedRef.current = true;
-    if (reduced) return;
-
-    ensureGsapRegistered();
-    let splitInstance: SplitText | null = null;
-
-    const ctx = gsap.context(() => {
-      splitInstance = SplitText.create(headingRef.current!, {
-        type: 'words',
-        onSplit(self) {
-          return gsap.from(self.words, {
-            yPercent: 28,
-            opacity: 0,
-            duration: 0.52,
-            stagger: 0.028,
-            ease: 'appleOut',
-          });
-        },
-      });
-
-      gsap.from('.hero-stagger', {
-        y: 10,
-        opacity: 0,
-        duration: 0.42,
-        stagger: 0.042,
-        ease: 'appleOut',
-        delay: 0.06,
-      });
-
-      if (telemetryRef.current) {
-        gsap.to(telemetryRef.current, {
-          duration: 0.75,
-          delay: 0.2,
-          scrambleText: {
-            text: OWNER_PROFILE.roleHeadline,
-            chars: '01·',
-            speed: 0.65,
-          },
-        });
-      }
-    }, sectionRef);
-
-    return () => {
-      splitInstance?.revert();
-      ctx.revert();
-    };
-  }, [introDone, reduced]);
-
   // Subtle magnetic pull on primary CTA (desktop fine pointer only)
   useEffect(() => {
     const btn = primaryBtnRef.current;
-    if (!btn || !isFine || reduced) return;
+    if (!introDone || !btn || !isFine || reduced) return;
 
     ensureGsapRegistered();
-    const xTo = gsap.quickTo(btn, 'x', { duration: 0.35, ease: 'power3.out' });
-    const yTo = gsap.quickTo(btn, 'y', { duration: 0.35, ease: 'power3.out' });
+    const xTo = gsap.quickTo(btn, 'x', { duration: 0.35, ease: 'appleOut' });
+    const yTo = gsap.quickTo(btn, 'y', { duration: 0.35, ease: 'appleOut' });
 
     const onMove = (e: MouseEvent) => {
       const rect = btn.getBoundingClientRect();
@@ -131,28 +76,26 @@ export function HeroSection({
       btn.removeEventListener('mousemove', onMove);
       btn.removeEventListener('mouseleave', onLeave);
     };
-  }, [isFine, reduced]);
+  }, [introDone, isFine, reduced]);
 
   const isOnline = serviceStatus?.status === 'online';
   const statusText =
     serviceStatus === null
       ? 'ZzzStream · Đang kiểm tra'
       : isOnline
-        ? `ZzzStream · Online${serviceStatus.latencyMs ? ` · ${serviceStatus.latencyMs}ms` : ''}`
+        ? 'ZzzStream · Online'
         : 'ZzzStream · Tạm gián đoạn';
 
   return (
     <section
       id="hero"
-      ref={sectionRef}
-      className="relative mx-auto flex min-h-[86svh] w-full max-w-6xl items-center px-5 pb-14 pt-28 sm:px-8 md:min-h-[84svh] md:pb-16 md:pt-32"
+      className="relative mx-auto flex w-full max-w-6xl items-center px-5 pb-10 pt-20 sm:px-8 md:pt-28 lg:min-h-[82svh] lg:pb-16 lg:pt-32"
     >
       <TetHeroDecor />
-      <div className="relative z-10 grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+      <div className="relative z-10 grid w-full grid-cols-1 items-center gap-4 md:grid-cols-12 md:gap-5 lg:gap-8">
         {/* Left column: identity, chibi admin avatar morph, headline & CTAs */}
-        <div className="order-1 flex flex-col items-start lg:col-span-7">
-          {/* Status pill + Minimal Lunar New Year 2027 greeting */}
-          <div className="hero-stagger mb-4 flex flex-wrap items-center gap-x-5 gap-y-0">
+        <div className="order-1 flex flex-col items-start md:col-span-7">
+          <div className="mb-1 flex w-full min-[360px]:mb-3 flex-wrap items-center gap-x-4 pr-8 sm:mb-5">
             <button
               type="button"
               onClick={() => {
@@ -173,32 +116,35 @@ export function HeroSection({
                 )}
                 aria-hidden="true"
               />
-              <span className="font-mono text-xs tabular-nums">{statusText}</span>
+              <span className="text-xs text-ink-secondary">{statusText}</span>
             </button>
 
             <span className="inline-flex min-h-7 items-center gap-2 text-xs font-medium text-ink-primary">
               <span className="h-1.5 w-1.5 rounded-full bg-[#F4C752]" aria-hidden="true" />
               <span className="text-[#F3CA7A]">Tết 2027</span>
-              <span className="text-white/30" aria-hidden="true">·</span>
-              <span className="text-ink-primary/90">Vạn sự như ý</span>
+              <span className="hidden text-white/30 sm:inline" aria-hidden="true">·</span>
+              <span className="hidden text-ink-secondary sm:inline">Vạn sự như ý</span>
             </span>
           </div>
 
           {/* Admin Chibi Avatar Interactive Morph */}
-          <div className="hero-stagger mb-6 flex items-center gap-4">
+          <div className="mb-3 flex items-center gap-4 min-[360px]:mb-5 sm:mb-7">
             <button
               type="button"
-              onMouseEnter={() => {
+              onPointerEnter={(event) => {
+                if (event.pointerType !== 'mouse') return;
                 setAvatarHover(true);
                 play('hover');
               }}
-              onMouseLeave={() => setAvatarHover(false)}
+              onPointerLeave={(event) => {
+                if (event.pointerType === 'mouse') setAvatarHover(false);
+              }}
               onClick={() => {
                 setAvatarHover((v) => !v);
                 play('glass');
               }}
               aria-label="Đổi biểu cảm ảnh đại diện Tín Aka Dev"
-              className="relative h-[74px] w-[74px] shrink-0 rounded-full focus-visible:outline-skyaccent sm:h-[84px] sm:w-[84px]"
+              className="relative h-14 w-14 shrink-0 rounded-full focus-visible:outline-skyaccent sm:h-[72px] sm:w-[72px]"
             >
               {/* Slow rotating optical hairline ring */}
               <span
@@ -256,29 +202,24 @@ export function HeroSection({
                   Admin
                 </span>
               </div>
-              <span
-                ref={telemetryRef}
-                className="block text-sm font-medium text-ink-secondary"
-              >
+              <span className="block text-sm font-medium text-ink-secondary">
                 {OWNER_PROFILE.roleHeadline}
               </span>
             </div>
           </div>
 
           {/* Primary Display Headline */}
-          <h1
-            ref={headingRef}
-            className="hero-title font-semibold text-ink-primary"
-          >
+          <h1 className="hero-title font-semibold text-ink-primary">
             Đam mê vọc vạch,<br />công nghệ số, AI
           </h1>
 
-          <p className="hero-stagger mt-5 max-w-[46ch] text-pretty text-base leading-relaxed text-ink-secondary sm:text-[17px]">
-            {OWNER_PROFILE.summary}
+          <p className="mt-3 max-w-[45ch] min-[360px]:mt-4 text-pretty text-[15px] leading-relaxed text-ink-secondary sm:text-[17px]">
+            Mình là Tín, sinh viên UD UTE. Ở đây mình chia sẻ những sản phẩm tự làm,
+            tài liệu học tập và công cụ mình hay dùng.
           </p>
 
           {/* Primary CTAs */}
-          <div className="hero-stagger mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+          <div className="mt-3 flex w-full flex-wrap items-center gap-3 min-[360px]:mt-5 sm:mt-7">
             <a
               ref={primaryBtnRef}
               href={OWNER_PROFILE.links.zzzstream}
@@ -286,7 +227,7 @@ export function HeroSection({
               rel="noopener noreferrer"
               onMouseEnter={() => play('hover')}
               onClick={() => play('click')}
-              className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-skyaccent px-6 text-sm font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft active:scale-[0.98]"
+              className="group inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-skyaccent px-3 sm:flex-none sm:px-6 text-sm font-semibold text-[#09090b] transition-colors hover:bg-skyaccent-soft active:scale-[0.98]"
             >
               <span>Vào ZzzStream</span>
               <ArrowUpRight
@@ -296,14 +237,15 @@ export function HeroSection({
             </a>
 
             <a
+              aria-label={`TikTok ${OWNER_PROFILE.links.tiktokHandle}`}
               href={OWNER_PROFILE.links.tiktok}
               target="_blank"
               rel="noopener noreferrer"
               onMouseEnter={() => play('hover')}
               onClick={() => play('click')}
-              className="liquid-glass specular-rim group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 text-sm font-medium text-ink-primary transition-colors hover:bg-white/[0.09] active:scale-[0.98]"
+              className="liquid-glass specular-rim group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-4 sm:px-5 text-sm font-medium text-ink-primary transition-colors hover:bg-white/[0.09] active:scale-[0.98]"
             >
-              <span>TikTok {OWNER_PROFILE.links.tiktokHandle}</span>
+              <span>TikTok<span className="hidden lg:inline"> {OWNER_PROFILE.links.tiktokHandle}</span></span>
               <ArrowUpRight
                 className="h-4 w-4 text-ink-secondary transition-transform duration-300 ease-optical group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-skyaccent"
                 aria-hidden="true"
@@ -313,7 +255,7 @@ export function HeroSection({
         </div>
 
         {/* Right column on PC / directly below CTAs on Mobile: interactive 3D Silicon Monolith */}
-        <div className="hero-stagger order-2 flex items-center justify-center lg:col-span-5">
+        <div className="order-2 flex items-center justify-center md:col-span-5">
           <div className="relative flex w-full items-center justify-center">
             <TetChipCornerStickers />
             <SiliconMonolith3D />
