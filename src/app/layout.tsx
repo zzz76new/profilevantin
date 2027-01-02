@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import { OWNER_PROFILE } from '@/data/ecosystem';
 import { publicEnv } from '@/lib/env';
@@ -75,11 +76,14 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default function RootLayout({
+const INTRO_PREPAINT_SCRIPT = `try{if(location.pathname==='/'&&matchMedia('(min-width: 768px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&sessionStorage.getItem('vt-intro-seen')!=='1'){var r=document.documentElement;r.classList.add('vt-intro-pending');setTimeout(function(){r.classList.remove('vt-intro-pending')},2500)}}catch(e){}`;
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html
       lang="vi"
@@ -87,6 +91,9 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: INTRO_PREPAINT_SCRIPT }} />
+      </head>
       <body className="relative bg-obsidian font-sans text-ink-primary antialiased selection:bg-skyaccent/25 selection:text-ink-primary">
         <div className="ambient-canopy" aria-hidden="true" />
         <div className="film-grain" aria-hidden="true" />

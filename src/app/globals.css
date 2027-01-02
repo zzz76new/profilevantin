@@ -44,6 +44,14 @@ body {
   font-kerning: normal;
 }
 
+/* Giấu nội dung trang chủ trước khi CinematicIntro mở trên PC (tránh chớp trang trước intro) */
+html.vt-intro-pending main,
+html.vt-intro-pending header,
+html.vt-intro-pending footer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
 /* Giữ section thông thường (bỏ content-visibility: auto vì gây khựng layout/scrollbar khi cuộn nhanh) */
 .cv-section {
   position: relative;

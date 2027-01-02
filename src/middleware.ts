@@ -45,12 +45,15 @@ export function middleware(req: NextRequest) {
 
   const path = req.nextUrl.pathname;
   const lowerPath = path.toLowerCase();
-  const csp = lowerPath.endsWith('.svg') && /^\/(?:logos\/|tet\/|vt-die\.svg$)/.test(lowerPath)
+  const isStaticSvg = lowerPath.endsWith('.svg') && /^\/(?:logos\/|tet\/|vt-die\.svg$)/.test(lowerPath);
+  const nonce = isStaticSvg ? null : btoa(crypto.randomUUID());
+  const csp = isStaticSvg
     ? "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; sandbox"
-    : buildCsp(req, btoa(crypto.randomUUID()));
+    : buildCsp(req, nonce!);
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set('Content-Security-Policy', csp);
   requestHeaders.set('x-request-id', requestId);
+  if (nonce) requestHeaders.set('x-nonce', nonce);
 
   const response = NextResponse.next({
     request: { headers: requestHeaders },

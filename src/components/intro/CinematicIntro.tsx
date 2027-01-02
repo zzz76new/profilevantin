@@ -44,6 +44,7 @@ export function CinematicIntro({
     if (finishedRef.current) return;
     finishedRef.current = true;
     clearTimers();
+    document.documentElement.classList.remove('vt-intro-pending');
     try {
       window.sessionStorage.setItem(INTRO_SESSION_KEY, '1');
     } catch {
@@ -81,6 +82,7 @@ export function CinematicIntro({
       }
     }
     if (skip) {
+      document.documentElement.classList.remove('vt-intro-pending');
       setVisible(false);
       onClosingStart?.();
       onComplete();
